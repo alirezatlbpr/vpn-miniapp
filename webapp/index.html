@@ -1,0 +1,2917 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#000000">
+<title>VPN بروتال — مینی‌اپ فروشگاه و مدیریت اشتراک</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* ==========================================================================
+   VPN BRUTAL — Neo-Brutalist sales counter + admin ledger
+   Look note (own-look): this page could be
+   (1) a black-and-acid-lime shipping crate stencilled with parcel codes,
+   (2) a cobalt switchboard room with rows of flip switches,
+   (3) a cream graph-paper order ledger stamped with hard black ink.
+   Chosen: the cream graph-paper order ledger with acid-lime price stickers,
+   yellow invoice blocks, coral "REJECT" stamps and cobalt channel tags.
+   Ground: #F4F4F0 graph paper; every block is a thick black-outlined slab
+   with a hard unblurred offset shadow; numbers in heavy monospace.
+   Layout: a market counter (presets + custom plan builder + sticky checkout)
+   and an admin ledger under the same stencilled header and tab strip.
+   ========================================================================== */
+
+:root{
+  --bg:#F4F4F0;
+  --paper:#FFFFFF;
+  --ink:#000000;
+  --lime:#CCFF00;
+  --lime-deep:#B8E600;
+  --yellow:#FFE600;
+  --coral:#FF4D6D;
+  --blue:#3A86FF;
+  --muted:#55554F;
+  --muted-bg:#E9E9E3;
+  --soft:#FBFBF7;
+  --border:3px solid #000000;
+  --shadow:5px 5px 0 #000000;
+  --shadow-sm:3px 3px 0 #000000;
+  --font-fa:"Vazirmatn","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,-apple-system,sans-serif;
+  --font-num:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,ui-monospace,monospace;
+  --font-latin:"Black Han Sans","Barlow Condensed",Impact,"Arial Black",sans-serif;
+  color-scheme:light;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+
+html{ -webkit-text-size-adjust:100%; }
+
+body{
+  margin:0;
+  min-height:100vh;
+  min-height:100dvh;
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(to right, rgba(0,0,0,.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0,0,0,.075) 1px, transparent 1px);
+  background-size:26px 26px;
+  color:var(--ink);
+  font-family:var(--font-fa);
+  font-size:15px;
+  line-height:1.65;
+  font-weight:600;
+  overflow-x:clip;
+  padding-bottom:calc(26px + env(safe-area-inset-bottom));
+}
+
+body.modal-open{ overflow:hidden; }
+
+button,input,select,textarea{ font-family:inherit; font-size:inherit; }
+button{ color:inherit; }
+h1,h2,h3,h4,p{ margin:0; }
+a{ color:inherit; }
+
+:focus-visible{ outline:4px solid var(--blue); outline-offset:2px; }
+
+.shell{ width:100%; max-width:1400px; margin-inline:auto; padding-inline:14px; }
+.muted{ color:var(--muted); }
+.small{ font-size:12px; }
+.center{ text-align:center; }
+.ltr{ direction:ltr; unicode-bidi:isolate; }
+.num{ font-family:var(--font-num); font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+.code{ font-family:var(--font-num); font-weight:800; direction:ltr; unicode-bidi:isolate; letter-spacing:.02em; }
+.code-inline{ font-family:var(--font-num); font-weight:700; background:#000; color:var(--lime); padding:1px 5px; font-size:.9em; border-radius:0; }
+[hidden]{ display:none !important; }
+
+.ic{ width:18px; height:18px; flex:none; display:inline-block; vertical-align:middle; }
+
+/* ---------- Header ---------- */
+.top{
+  background:var(--ink);
+  color:#fff;
+  border-bottom:var(--border);
+  position:relative;
+  z-index:6;
+}
+.top-inner{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:12px; flex-wrap:wrap; }
+.brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+.brand-mark{
+  width:46px; height:46px; flex:none;
+  background:var(--lime);
+  color:#000;
+  border:3px solid #000;
+  box-shadow:3px 3px 0 var(--lime);
+  display:flex; align-items:center; justify-content:center;
+  transform:rotate(-3deg);
+}
+.brand-mark .ic{ width:26px; height:26px; }
+.brand-name{
+  font-family:var(--font-latin);
+  font-size:26px;
+  line-height:1;
+  letter-spacing:.5px;
+  display:flex; align-items:baseline; gap:4px;
+  direction:ltr;
+  color:#fff;
+}
+.brand-name span{
+  background:var(--lime);
+  color:#000;
+  padding:0 5px;
+  transform:skew(-6deg);
+  display:inline-block;
+}
+.brand-sub{ font-size:11.5px; color:#CFCFC7; font-weight:700; margin-top:3px; }
+.top-status{
+  display:inline-flex; align-items:center; gap:7px;
+  border:2px solid var(--lime);
+  color:var(--lime);
+  font-size:12px; font-weight:800;
+  padding:5px 10px;
+  background:#111;
+  white-space:nowrap;
+}
+.live-dot{ width:9px; height:9px; background:var(--lime); display:inline-block; animation:pulse 1.6s steps(2,end) infinite; }
+@keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.25; } }
+
+/* ---------- Ticker ---------- */
+.ticker{ background:var(--yellow); border-bottom:var(--border); overflow:hidden; height:38px; display:flex; align-items:stretch; }
+.ticker-track{ display:flex; width:max-content; align-items:center; animation:ticker 34s linear infinite; will-change:transform; }
+.ticker-item{ display:inline-flex; align-items:center; gap:10px; padding-inline:16px; font-size:12.5px; font-weight:800; white-space:nowrap; }
+.ticker-item::after{ content:"✦"; font-size:11px; }
+@keyframes ticker{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+/* ---------- Tabs ---------- */
+.tabs{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+  padding-top:16px;
+}
+.tab-btn{
+  appearance:none;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  min-height:58px;
+  padding:9px 8px;
+  background:var(--paper);
+  border:var(--border);
+  box-shadow:4px 4px 0 #000;
+  cursor:pointer;
+  font-weight:900;
+  font-size:14px;
+  line-height:1.25;
+  text-align:center;
+  transition:transform .07s ease, box-shadow .07s ease, background .07s ease;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  min-width:0;
+}
+.tab-btn .ic{ width:20px; height:20px; }
+.tab-text{ display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+.tab-label{ white-space:nowrap; }
+.tab-sub{ font-size:10px; font-weight:700; color:var(--muted); white-space:nowrap; }
+.tab-btn:hover{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 #000; }
+.tab-btn:active{ transform:translate(3px,3px) !important; box-shadow:1px 1px 0 #000 !important; }
+.tab-btn.active{ background:var(--lime); transform:translate(2px,2px); box-shadow:2px 2px 0 #000; }
+.tab-btn.active .tab-sub{ color:#1f2b00; }
+@media (max-width:620px){
+  .tab-sub{ display:none; }
+  .tab-btn{ font-size:13px; gap:6px; padding-inline:4px; }
+  .tab-btn .ic{ width:18px; height:18px; }
+}
+@media (max-width:380px){
+  .tab-btn{ flex-direction:column; gap:3px; font-size:12px; min-height:64px; }
+}
+
+/* ---------- Shared brutal pieces ---------- */
+.brutal{ background:var(--paper); border:var(--border); box-shadow:var(--shadow); }
+.brutal-sm{ background:var(--paper); border:var(--border); box-shadow:var(--shadow-sm); }
+.brutal-yellow{ background:var(--yellow); border:var(--border); box-shadow:var(--shadow); }
+.brutal-lime{ background:var(--lime); border:var(--border); box-shadow:var(--shadow); }
+.brutal-black{ background:var(--ink); color:#fff; border:var(--border); box-shadow:var(--shadow); }
+.pad{ padding:16px; }
+
+.btn{
+  appearance:none;
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  min-height:46px;
+  padding:10px 15px;
+  border:var(--border);
+  background:var(--paper);
+  color:#000;
+  font-weight:900;
+  font-size:14px;
+  line-height:1.3;
+  text-align:center;
+  text-decoration:none;
+  cursor:pointer;
+  box-shadow:4px 4px 0 #000;
+  transition:transform .07s ease, box-shadow .07s ease, background .07s ease;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  user-select:none;
+}
+.btn:hover{ transform:translate(-2px,-2px); box-shadow:6px 6px 0 #000; }
+.btn:active{ transform:translate(3px,3px) !important; box-shadow:2px 2px 0 #000 !important; }
+.btn:disabled{ opacity:.5; cursor:not-allowed; transform:none !important; box-shadow:4px 4px 0 #000 !important; }
+.btn-block{ width:100%; }
+.btn-sm{ min-height:44px; padding:7px 11px; font-size:12.5px; box-shadow:3px 3px 0 #000; gap:5px; }
+.btn-sm .ic{ width:15px; height:15px; }
+.btn-xl{ min-height:54px; font-size:16px; }
+.btn-lime{ background:var(--lime); }
+.btn-yellow{ background:var(--yellow); }
+.btn-coral{ background:var(--coral); }
+.btn-blue{ background:var(--blue); }
+.btn-ink{ background:#000; color:var(--lime); box-shadow:4px 4px 0 var(--blue); }
+.btn-ink:hover{ box-shadow:6px 6px 0 var(--blue); }
+.btn-ink:active{ box-shadow:2px 2px 0 var(--blue) !important; }
+.btn-ink:disabled{ box-shadow:4px 4px 0 var(--blue) !important; }
+
+.link-btn{
+  appearance:none; background:none; border:none; padding:6px 4px;
+  min-height:44px; display:inline-flex; align-items:center;
+  font-weight:800; font-size:12px; color:#000; text-decoration:underline;
+  text-decoration-thickness:2px; text-underline-offset:3px; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.link-chip{
+  appearance:none;
+  display:inline-flex; align-items:center;
+  min-height:44px; padding:6px 11px;
+  border:2px solid #000; background:var(--paper);
+  font-family:var(--font-num); font-size:12px; font-weight:800;
+  cursor:pointer; box-shadow:2px 2px 0 #000;
+  -webkit-tap-highlight-color:transparent;
+}
+.link-chip:active{ transform:translate(2px,2px); box-shadow:none; }
+.link-chip:focus-visible{ outline:3px solid var(--blue); outline-offset:1px; }
+
+.chip{
+  display:inline-flex; align-items:center; gap:4px;
+  border:2px solid #000;
+  background:var(--paper);
+  padding:2px 8px;
+  font-size:11.5px; font-weight:800; line-height:1.6;
+  white-space:nowrap;
+}
+.chip-lime{ background:var(--lime); }
+.chip-yellow{ background:var(--yellow); }
+.chip-coral{ background:var(--coral); }
+.chip-blue{ background:var(--blue); }
+.chip-muted{ background:var(--muted-bg); }
+.chip-row{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.chip-row.tight{ gap:5px; }
+
+.msg{ border:var(--border); padding:10px 12px; font-size:13px; font-weight:700; box-shadow:var(--shadow-sm); }
+.msg-error{ background:var(--coral); }
+.msg-ok{ background:var(--lime); }
+.msg-info{ background:var(--yellow); }
+
+.hint{ font-size:12px; color:var(--muted); line-height:1.7; }
+.label{ font-size:11px; font-weight:800; color:var(--muted); display:block; }
+
+.input{
+  width:100%;
+  min-height:48px;
+  padding:10px 12px;
+  border:var(--border);
+  border-radius:0;
+  background:#fff;
+  color:#000;
+  font-weight:700;
+  font-size:16px;
+  outline:none;
+  box-shadow:inset 3px 3px 0 rgba(0,0,0,.07);
+  -webkit-appearance:none; appearance:none;
+}
+.input::placeholder{ color:#7a7a74; font-weight:600; }
+.input:focus{ box-shadow:inset 3px 3px 0 rgba(0,0,0,.07), 0 0 0 4px var(--blue); }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
+
+.field{ display:flex; flex-direction:column; gap:5px; }
+.field label,.field-label{ font-size:12.5px; font-weight:900; }
+
+/* ---------- Hero ---------- */
+#main{ padding-top:16px; }
+.hero{
+  display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;
+  padding:18px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-copy{ flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:9px; align-items:flex-start; }
+.kicker{
+  display:inline-block;
+  background:#000; color:var(--lime);
+  font-size:11.5px; font-weight:800;
+  padding:3px 9px;
+  letter-spacing:.3px;
+}
+.hero h1{ font-size:clamp(24px,4.6vw,42px); font-weight:900; line-height:1.25; }
+.hero .hl{
+  display:inline-block;
+  background:var(--lime);
+  border:var(--border);
+  box-shadow:4px 4px 0 #000;
+  padding:0 9px;
+  transform:rotate(-1.2deg);
+  margin-inline:2px;
+}
+.hero p{ font-size:13.5px; max-width:60ch; font-weight:700; }
+.hero-cta{ display:flex; gap:9px; flex-wrap:wrap; margin-top:4px; }
+.hero-sticker{
+  flex:none;
+  background:var(--lime);
+  border:var(--border);
+  box-shadow:5px 5px 0 #000;
+  padding:10px 14px;
+  text-align:center;
+  transform:rotate(-4deg);
+  display:flex; flex-direction:column; align-items:center; line-height:1.35;
+  min-width:148px;
+}
+.hero-sticker span{ font-size:11px; font-weight:800; }
+.hero-sticker strong{ font-family:var(--font-num); font-size:25px; font-weight:900; }
+.hero-sticker small{ background:#000; color:#fff; font-size:10px; padding:2px 6px; margin-top:5px; font-weight:800; }
+
+/* ---------- Stats strip ---------- */
+.stats-strip{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.stat-box{ background:var(--paper); border:var(--border); box-shadow:var(--shadow-sm); padding:10px 12px; display:flex; flex-direction:column; gap:1px; min-width:0; }
+.stat-box .stat-num{ font-family:var(--font-num); font-weight:900; font-size:clamp(19px,3vw,26px); line-height:1.3; white-space:nowrap; }
+.stat-box .stat-label{ font-size:11.5px; font-weight:800; color:var(--muted); }
+
+/* ---------- Sections ---------- */
+.section{ margin-top:22px; }
+.section-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.section-head h2{ display:flex; align-items:center; gap:9px; font-size:clamp(19px,3.4vw,27px); font-weight:900; line-height:1.3; }
+.sec-num{ background:#000; color:var(--lime); font-family:var(--font-num); font-size:13px; padding:3px 7px; flex:none; }
+.section-head p{ font-size:12.5px; color:var(--muted); font-weight:700; }
+.section-mini-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+
+/* ---------- Store layout ---------- */
+.store-layout{ display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start; }
+.store-main{ min-width:0; }
+.checkout-col{ min-width:0; }
+
+/* ---------- Presets ---------- */
+.preset-grid{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(272px,84vw);
+  gap:14px;
+  overflow-x:auto;
+  padding:4px 4px 12px;
+  scroll-snap-type:x mandatory;
+  -webkit-overflow-scrolling:touch;
+}
+.preset-grid::-webkit-scrollbar{ height:8px; }
+.preset-grid::-webkit-scrollbar-thumb{ background:#000; }
+.preset-card{
+  background:var(--paper);
+  border:var(--border);
+  box-shadow:var(--shadow);
+  display:flex; flex-direction:column;
+  scroll-snap-align:start;
+  min-width:0;
+  transition:transform .09s ease, box-shadow .09s ease;
+}
+.preset-card.selected{ transform:translate(-3px,-3px); box-shadow:8px 8px 0 var(--blue); }
+.preset-head{
+  border-bottom:var(--border);
+  padding:11px 13px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.accent-lime{ background:var(--lime); }
+.accent-yellow{ background:var(--yellow); }
+.accent-coral{ background:var(--coral); }
+.accent-blue{ background:var(--blue); }
+.preset-name{ font-size:17px; font-weight:900; line-height:1.35; }
+.preset-badge{ background:#000; color:var(--lime); border:2px solid #000; font-size:10.5px; font-weight:800; padding:2px 7px; white-space:nowrap; }
+.preset-body{ padding:13px; display:flex; flex-direction:column; gap:10px; flex:1; }
+.preset-tag{ font-size:12px; color:var(--muted); font-weight:700; min-height:2.4em; }
+.preset-price{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.preset-price .num{ font-size:29px; font-weight:900; line-height:1.15; }
+.preset-price .unit{ font-size:11.5px; font-weight:800; color:var(--muted); }
+.spec-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.spec{ border:2px solid #000; background:var(--bg); padding:5px 8px; display:flex; flex-direction:column; }
+.spec span{ font-size:10.5px; font-weight:700; color:var(--muted); }
+.spec strong{ font-size:13px; font-weight:800; }
+.preset-proto{ font-size:11.5px; }
+.preset-foot{ margin-top:auto; padding-top:4px; }
+
+/* ---------- Builder ---------- */
+.builder-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; }
+.ctrl-panel{ padding:14px; }
+.builder-mode-note{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; font-size:12px; }
+.ctrl{ padding-block:12px; border-bottom:2px dashed #000; }
+.ctrl:last-child{ border-bottom:none; padding-bottom:2px; }
+.ctrl-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+.ctrl-head label,.ctrl-head .clabel{ font-size:14.5px; font-weight:900; }
+.ctrl-val{ display:flex; align-items:center; gap:6px; }
+.ctrl-val .big{ font-size:19px; font-weight:900; display:inline-flex; align-items:baseline; gap:4px; min-width:78px; justify-content:center; }
+.ctrl-val .big small{ font-size:11px; font-weight:800; font-family:var(--font-fa); }
+.step-btn{
+  appearance:none;
+  width:44px; height:44px; flex:none;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:var(--border); background:var(--paper); box-shadow:3px 3px 0 #000;
+  cursor:pointer; font-weight:900;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.step-btn:hover{ background:var(--yellow); }
+.step-btn:active{ transform:translate(3px,3px); box-shadow:none; }
+
+.range{
+  -webkit-appearance:none; appearance:none;
+  width:100%; height:44px; background:transparent; cursor:pointer; margin:0;
+  display:block;
+}
+.range::-webkit-slider-runnable-track{ height:16px; background:#fff; border:var(--border); }
+.range::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none;
+  width:30px; height:30px; margin-top:-10px;
+  background:var(--lime); border:var(--border); box-shadow:2px 2px 0 #000;
+  cursor:grab;
+}
+.range::-webkit-slider-thumb:active{ cursor:grabbing; background:var(--yellow); }
+.range::-moz-range-track{ height:10px; background:#fff; border:var(--border); }
+.range::-moz-range-thumb{ width:24px; height:24px; border-radius:0; background:var(--lime); border:var(--border); box-shadow:2px 2px 0 #000; cursor:grab; }
+.range:focus-visible{ outline:4px solid var(--blue); outline-offset:2px; }
+.range-caps{ display:flex; justify-content:space-between; font-size:11px; font-weight:800; color:var(--muted); margin-top:-4px; }
+.ctrl .chip-row{ margin-top:8px; }
+.chip-btn{
+  appearance:none;
+  min-height:44px;
+  padding:6px 11px;
+  border:2px solid #000; background:var(--paper);
+  box-shadow:2px 2px 0 #000;
+  font-weight:800; font-size:12.5px;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.chip-btn:hover{ background:var(--yellow); }
+.chip-btn:active{ transform:translate(2px,2px); box-shadow:none; }
+.chip-btn.active{ background:var(--lime); }
+.chip-btn:disabled{ opacity:.5; }
+
+.opt-grid{ display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); }
+.opt-grid.loc-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+.opt-grid.device-grid{ grid-template-columns:repeat(5,minmax(0,1fr)); }
+.opt-grid.proto-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+.opt-btn{
+  appearance:none;
+  min-height:48px;
+  padding:7px 8px;
+  border:var(--border);
+  background:var(--paper);
+  box-shadow:3px 3px 0 #000;
+  font-weight:800; font-size:13px;
+  cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  text-align:center; line-height:1.35; min-width:0;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.opt-btn small{ font-size:10.5px; font-weight:700; color:var(--muted); }
+.opt-btn:hover{ background:var(--soft); }
+.opt-btn:active{ transform:translate(3px,3px); box-shadow:none; }
+.opt-btn.active{ background:var(--lime); transform:translate(2px,2px); box-shadow:1px 1px 0 #000; }
+.opt-btn.active small{ color:#1f2b00; }
+.opt-btn .opt-main{ display:inline-flex; align-items:center; gap:6px; font-weight:900; }
+.loc-code{ background:#000; color:var(--lime); font-family:var(--font-num); font-size:10.5px; padding:1px 5px; }
+
+.coupon-row{ display:flex; gap:8px; align-items:stretch; }
+.coupon-row .input{ flex:1; min-width:0; }
+.coupon-applied{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  background:var(--lime); border:var(--border); box-shadow:var(--shadow-sm);
+  padding:7px 10px; font-size:12.5px; font-weight:800;
+}
+.coupon-applied .btn-sm{ background:var(--paper); }
+
+.price-panel{ padding:14px; }
+.price-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.price-title{ font-size:15px; font-weight:900; }
+.price-rows{ display:flex; flex-direction:column; }
+.sum-row{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:6px 0; border-bottom:2px dashed rgba(0,0,0,.35); font-size:12.5px; font-weight:700; }
+.sum-row .v{ font-family:var(--font-num); font-weight:800; white-space:nowrap; direction:ltr; unicode-bidi:isolate; }
+.sum-row.discount{ color:#8a1026; font-weight:800; }
+.sum-row.discount .v{ color:#8a1026; }
+.sum-total{
+  margin-top:11px;
+  background:#000; color:var(--lime);
+  padding:9px 12px;
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  transform:rotate(-.7deg);
+  box-shadow:4px 4px 0 rgba(0,0,0,.35);
+}
+.sum-total .amt{ font-family:var(--font-num); font-size:23px; font-weight:900; line-height:1.3; }
+.sum-total .amt small{ font-family:var(--font-fa); font-size:11px; font-weight:800; color:#fff; }
+.price-foot{ margin-top:11px; font-size:11.5px; font-weight:700; line-height:1.8; }
+
+/* ---------- Checkout ---------- */
+.checkout{ background:var(--paper); border:var(--border); box-shadow:6px 6px 0 #000; }
+.checkout-head{
+  background:#000; color:#fff;
+  padding:11px 13px;
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  font-weight:900; font-size:15px;
+  border-bottom:var(--border);
+}
+.checkout-head .ic{ color:var(--lime); }
+.checkout-body{ padding:13px; display:flex; flex-direction:column; gap:12px; }
+.co-summary{ border:var(--border); background:var(--soft); padding:10px 11px; display:flex; flex-direction:column; gap:5px; box-shadow:var(--shadow-sm); }
+.co-title-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:14.5px; }
+.co-specs{ font-size:12px; color:var(--muted); font-weight:700; line-height:1.8; }
+.co-discount{ font-size:12px; font-weight:800; color:#8a1026; }
+.co-total{ display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--lime); border:2px solid #000; padding:6px 9px; margin-top:3px; font-weight:900; }
+.co-total .num{ font-size:21px; font-weight:900; }
+.co-total small{ font-family:var(--font-fa); font-size:10.5px; font-weight:800; }
+
+.pay-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.pay-opt{ align-items:flex-start; text-align:start; padding:9px 10px; min-height:64px; }
+.pay-opt strong{ font-size:13.5px; }
+.pay-opt small{ font-size:10.5px; line-height:1.5; }
+
+.pay-note{ border:var(--border); background:var(--yellow); box-shadow:var(--shadow-sm); padding:10px 11px; font-size:12.5px; font-weight:700; line-height:1.8; }
+.pay-note-blue{ background:#E8F0FF; }
+.pay-note-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px; font-weight:900; }
+.card-num{ font-size:19px; font-weight:900; letter-spacing:.5px; background:#fff; border:2px solid #000; padding:5px 8px; text-align:center; margin-bottom:5px; overflow-wrap:anywhere; }
+
+.success-banner{ display:flex; align-items:center; gap:8px; background:var(--lime); border:var(--border); box-shadow:var(--shadow-sm); padding:9px 11px; font-weight:900; font-size:14px; }
+.success-code{ border:3px dashed #000; background:var(--lime); padding:11px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.success-code .label{ color:#1f2b00; }
+.success-code .code{ font-size:clamp(25px,5vw,32px); font-weight:900; letter-spacing:1px; display:block; line-height:1.25; }
+.success-actions{ display:flex; flex-direction:column; gap:8px; }
+
+/* ---------- Mine / lookup ---------- */
+.mine-hero{ padding:16px; display:flex; flex-direction:column; gap:7px; align-items:flex-start; }
+.mine-hero h1{ font-size:clamp(23px,4.4vw,38px); font-weight:900; line-height:1.25; }
+.mine-hero p{ font-size:13px; font-weight:700; max-width:70ch; }
+.lookup-box{ padding:14px; margin-top:14px; display:flex; flex-direction:column; gap:9px; }
+.lookup-box label{ font-size:13px; font-weight:900; }
+.lookup-row{ display:flex; gap:8px; align-items:stretch; }
+.lookup-row .input{ flex:1; min-width:0; }
+.lookup-samples{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; }
+#lookup-result{ margin-top:16px; display:flex; flex-direction:column; gap:12px; }
+.user-bar{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:11px 12px; }
+.user-id{ display:flex; align-items:center; gap:9px; min-width:0; }
+.avatar-mark{ width:40px; height:40px; flex:none; border:var(--border); background:var(--blue); display:inline-flex; align-items:center; justify-content:center; box-shadow:2px 2px 0 #000; }
+.user-id strong{ display:block; font-size:15px; overflow-wrap:anywhere; }
+
+.renew-banner{ padding:12px; display:flex; flex-direction:column; gap:7px; font-size:13px; font-weight:700; }
+.renew-head{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; font-weight:900; }
+.renew-head .code{ background:#000; color:var(--lime); padding:2px 7px; font-size:14px; }
+.renew-actions{ display:flex; gap:7px; flex-wrap:wrap; }
+
+.sub-card{ overflow:hidden; }
+.sub-head{ background:#000; color:#fff; padding:9px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.sub-code-wrap{ display:flex; align-items:center; gap:7px; }
+.sub-code{ font-family:var(--font-num); font-weight:900; font-size:16px; letter-spacing:.5px; }
+.sub-head .sub-code{ color:var(--lime); }
+.sub-head .btn-sm{ box-shadow:2px 2px 0 var(--blue); min-width:44px; padding-inline:6px; }
+.sub-body{ padding:13px; display:flex; flex-direction:column; gap:11px; }
+.sub-plan{ display:flex; flex-direction:column; gap:2px; font-size:13.5px; }
+.sub-plan strong{ font-size:15px; font-weight:900; }
+.sub-plan .muted{ font-size:12px; font-weight:700; line-height:1.8; }
+.sub-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:2px; }
+
+.quota-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+.quota{ border:var(--border); background:var(--bg); padding:9px 10px; display:flex; flex-direction:column; gap:6px; min-width:0; }
+.quota-head{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:12px; font-weight:800; flex-wrap:wrap; }
+.quota-head strong{ font-size:18px; font-weight:900; white-space:nowrap; }
+.quota-head small{ font-family:var(--font-fa); font-size:10.5px; font-weight:700; color:var(--muted); }
+.bar{ height:20px; border:var(--border); background:#fff; overflow:hidden; }
+.bar > i{ display:block; height:100%; min-width:2px; }
+.bar-lime{ background:repeating-linear-gradient(-45deg, var(--lime) 0 8px, var(--lime-deep) 8px 16px); }
+.bar-blue{ background:repeating-linear-gradient(-45deg, var(--blue) 0 8px, #2d70e0 8px 16px); }
+.quota-foot{ font-size:11px; font-weight:700; color:var(--muted); }
+
+.links{ display:flex; flex-direction:column; gap:8px; }
+.link-label{ font-size:11.5px; font-weight:900; margin-bottom:3px; }
+.link-box{ display:flex; align-items:stretch; gap:7px; }
+.link-box code{
+  flex:1; min-width:0;
+  border:2px solid #000; background:var(--soft);
+  padding:8px 9px; font-family:var(--font-num); font-size:11.5px; font-weight:700;
+  overflow-wrap:anywhere; line-height:1.6;
+  direction:ltr; unicode-bidi:isolate; text-align:left;
+  max-height:76px; overflow-y:auto;
+}
+.link-box .btn-sm{ flex:none; }
+
+/* ---------- Admin ---------- */
+.admin-login-wrap{ display:flex; justify-content:center; padding-top:6px; }
+.admin-login{ width:100%; max-width:470px; padding:18px; display:flex; flex-direction:column; gap:11px; }
+.lock-badge{ width:54px; height:54px; border:var(--border); background:var(--yellow); box-shadow:var(--shadow-sm); display:flex; align-items:center; justify-content:center; transform:rotate(-4deg); }
+.lock-badge .ic{ width:28px; height:28px; }
+.admin-login h1{ font-size:23px; font-weight:900; line-height:1.3; }
+.admin-login p{ font-size:12.5px; font-weight:700; }
+.demo-hint{ border:var(--border); background:var(--yellow); box-shadow:var(--shadow-sm); padding:10px 12px; display:flex; flex-direction:column; gap:7px; align-items:flex-start; font-size:12.5px; font-weight:700; }
+.demo-hint-title{ font-weight:900; background:#000; color:var(--lime); font-size:11px; padding:1px 7px; }
+.demo-hint strong{ font-size:16px; background:#fff; border:2px solid #000; padding:0 7px; }
+
+.admin-top{ padding:13px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.admin-top h1{ font-size:clamp(19px,3.2vw,26px); font-weight:900; line-height:1.35; color:#fff; }
+.admin-top .kicker{ margin-bottom:5px; }
+.admin-top-actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+.admin-stats{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:13px; }
+.a-stat{ border:var(--border); background:var(--paper); box-shadow:var(--shadow-sm); padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.a-stat .a-label{ font-size:11.5px; font-weight:800; color:var(--muted); }
+.a-stat .a-val{ font-family:var(--font-num); font-size:clamp(18px,3vw,24px); font-weight:900; line-height:1.35; overflow-wrap:anywhere; }
+.a-stat .a-val small{ font-family:var(--font-fa); font-size:10.5px; font-weight:800; opacity:.85; }
+.a-stat.big-dark{ background:#000; color:#fff; }
+.a-stat.big-dark .a-label{ color:#C9C9C1; }
+.a-stat.big-dark .a-val{ color:var(--lime); }
+.a-stat.yellow{ background:var(--yellow); }
+.a-stat.yellow .a-label{ color:#3d3800; }
+.a-stat.lime{ background:var(--lime); }
+.a-stat.lime .a-label{ color:#263400; }
+.a-stat.coral{ background:var(--coral); }
+.a-stat.coral .a-label{ color:#3a0512; }
+.a-stat.blue{ background:var(--blue); }
+.a-stat.blue .a-label{ color:#001d4a; }
+
+.split-card{ margin-top:12px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.split-head{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:13px; }
+.split-bar{ display:flex; height:24px; border:var(--border); background:#fff; overflow:hidden; }
+.split-bar i{ display:block; height:100%; }
+.split-web{ background:repeating-linear-gradient(-45deg, var(--blue) 0 8px, #2d70e0 8px 16px); }
+.split-tg{ background:repeating-linear-gradient(-45deg, var(--coral) 0 8px, #e63a5b 8px 16px); }
+.split-legend{ display:flex; gap:6px 16px; flex-wrap:wrap; font-size:12px; font-weight:700; }
+.dot{ display:inline-block; width:11px; height:11px; border:2px solid #000; vertical-align:middle; margin-inline-end:3px; }
+.dot-blue{ background:var(--blue); }
+.dot-coral{ background:var(--coral); }
+
+.admin-subtabs{ display:flex; gap:8px; flex-wrap:wrap; margin-top:15px; }
+.subtab-btn{
+  appearance:none;
+  min-height:46px;
+  padding:8px 13px;
+  border:var(--border); background:var(--paper); box-shadow:3px 3px 0 #000;
+  font-weight:900; font-size:13px; cursor:pointer;
+  display:inline-flex; align-items:center; gap:6px;
+  -webkit-tap-highlight-color:transparent;
+}
+.subtab-btn:hover{ background:var(--yellow); }
+.subtab-btn:active{ transform:translate(3px,3px); box-shadow:none; }
+.subtab-btn.active{ background:var(--lime); transform:translate(2px,2px); box-shadow:1px 1px 0 #000; }
+.subtab-count{ background:#000; color:var(--lime); font-family:var(--font-num); font-size:10.5px; padding:1px 5px; }
+
+#admin-subcontent{ margin-top:12px; display:flex; flex-direction:column; gap:13px; }
+.block-title{ display:flex; align-items:center; gap:8px; font-size:16px; font-weight:900; margin-bottom:2px; flex-wrap:wrap; }
+
+.pending-list{ display:flex; flex-direction:column; gap:12px; }
+.pending-card{ padding:12px; display:flex; flex-direction:column; gap:9px; background:var(--soft); box-shadow:5px 5px 0 var(--yellow); }
+.pending-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.pending-top .sub-code{ font-size:17px; font-weight:900; background:#000; color:var(--lime); padding:2px 7px; }
+.pending-meta{ display:grid; grid-template-columns:minmax(0,1fr); gap:6px 14px; font-size:12.5px; }
+.pending-meta > div{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.pending-meta .label{ display:inline-block; min-width:38px; }
+.pending-meta strong{ font-weight:900; font-size:13.5px; overflow-wrap:anywhere; }
+.pending-actions{ display:grid; grid-template-columns:1fr; gap:8px; margin-top:2px; }
+
+.filter-row{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
+.order-list{ display:flex; flex-direction:column; gap:9px; }
+.order-row{ border:var(--border); background:var(--paper); box-shadow:var(--shadow-sm); padding:10px 11px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.order-main{ flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.order-l1{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.order-l1 .sub-code{ font-size:14px; font-weight:900; }
+.order-l2{ font-size:12.5px; font-weight:700; line-height:1.8; }
+.order-l3{ font-size:11.5px; line-height:1.7; }
+.order-sub{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:2px; }
+.order-sub code{ font-family:var(--font-num); font-size:11px; border:2px solid #000; background:var(--soft); padding:4px 7px; overflow-wrap:anywhere; direction:ltr; unicode-bidi:isolate; }
+.order-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+
+.user-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:11px; }
+.user-card{ padding:12px; display:flex; flex-direction:column; gap:8px; }
+.user-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.user-stats{ display:flex; gap:5px 14px; flex-wrap:wrap; font-size:12px; font-weight:700; }
+.user-sub{ border:2px solid #000; background:var(--yellow); padding:6px 9px; font-size:12px; font-weight:700; line-height:1.8; overflow-wrap:anywhere; }
+.user-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+.user-actions .btn-sm{ flex:1 1 auto; }
+
+.coupon-add{ padding:12px; }
+.coupon-form{ display:grid; grid-template-columns:minmax(0,1fr); gap:9px; align-items:end; }
+.coupon-list{ display:flex; flex-direction:column; gap:8px; }
+.coupon-item{ display:flex; align-items:center; justify-content:space-between; gap:9px; flex-wrap:wrap; padding:9px 11px; }
+.coupon-item-main{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.coupon-code{ background:#000; color:var(--lime); padding:2px 7px; font-size:15px; font-weight:900; }
+
+.settings-form{ display:flex; flex-direction:column; gap:12px; }
+.settings-grid{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.settings-card{ border:var(--border); background:var(--soft); box-shadow:var(--shadow-sm); padding:12px 12px 13px; margin:0; display:flex; flex-direction:column; gap:10px; min-width:0; }
+.settings-card legend{ font-weight:900; font-size:14px; background:#000; color:var(--lime); padding:2px 8px; border:2px solid #000; }
+.secret-row{ display:flex; gap:7px; align-items:stretch; }
+.secret-row .input{ flex:1; min-width:0; }
+.secret-row .btn{ flex:none; }
+
+/* ---------- Footer ---------- */
+.foot{
+  margin-top:24px;
+  padding-top:12px;
+  border-top:3px solid #000;
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  font-size:11.5px; font-weight:700; color:var(--muted);
+}
+.foot .code{ background:#000; color:var(--lime); padding:1px 6px; font-size:11px; }
+
+/* ---------- States / helpers ---------- */
+.loading-box,.error-box,.empty-box{
+  border:var(--border); box-shadow:var(--shadow-sm);
+  padding:18px 14px; text-align:center; font-weight:800; font-size:13.5px;
+  display:flex; flex-direction:column; align-items:center; gap:9px;
+  background:var(--paper);
+}
+.empty-box{ border-style:dashed; box-shadow:none; color:var(--muted); background:var(--soft); }
+.error-box{ background:var(--coral); color:#000; }
+.loading-box{ background:var(--yellow); }
+.spinner{ width:24px; height:24px; border:4px solid #000; border-top-color:transparent; animation:spin 1s linear infinite; display:inline-block; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+/* ---------- Toast & modal ---------- */
+#toast-root{ position:fixed; z-index:80; left:0; right:0; bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; justify-content:center; pointer-events:none; padding-inline:14px; }
+.toast{
+  background:#000; color:var(--lime);
+  border:3px solid #000;
+  box-shadow:4px 4px 0 var(--lime);
+  padding:10px 15px; font-weight:800; font-size:13px; max-width:min(92vw,520px);
+  overflow-wrap:anywhere;
+  animation:toast-in .14s ease-out;
+}
+.toast-error{ background:var(--coral); color:#000; box-shadow:4px 4px 0 #000; }
+@keyframes toast-in{ from{ transform:translateY(10px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+
+.modal-backdrop{
+  position:fixed; inset:0; z-index:90;
+  background:rgba(0,0,0,.62);
+  display:flex; align-items:center; justify-content:center;
+  padding:16px;
+}
+.modal-box{ width:100%; max-width:430px; background:#fff; border:var(--border); box-shadow:7px 7px 0 var(--lime); padding:16px; display:flex; flex-direction:column; gap:10px; }
+.modal-box h3{ font-size:18px; font-weight:900; }
+.modal-box p{ font-size:13px; font-weight:700; }
+.modal-copy-area{
+  width:100%; min-height:112px; resize:vertical;
+  border:3px solid #000; background:var(--soft); color:#000;
+  padding:9px 10px; font-family:var(--font-num); font-size:12.5px; font-weight:700; line-height:1.6;
+  direction:ltr; text-align:left; unicode-bidi:isolate;
+  user-select:text; -webkit-user-select:text; outline:none;
+}
+.modal-copy-area:focus{ box-shadow:0 0 0 4px var(--blue); }
+.modal-actions{ display:flex; gap:8px; justify-content:flex-start; flex-wrap:wrap; margin-top:3px; }
+.modal-actions .btn{ flex:1 1 130px; }
+
+/* ---------- Telegram Mini App additions ---------- */
+.top-head-right{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.tg-user{
+  display:inline-flex; align-items:center; gap:7px;
+  border:2px solid #fff; background:#111; color:#fff;
+  font-size:11.5px; font-weight:800; padding:4px 9px; white-space:nowrap; max-width:100%;
+}
+.tg-user b{ color:var(--lime); }
+.tg-user .tg-ava{ width:22px; height:22px; flex:none; border:2px solid var(--lime); background:var(--blue); display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#fff; }
+.tg-note{ border:2px solid #000; background:#E8F0FF; box-shadow:var(--shadow-sm); padding:8px 10px; font-size:12px; font-weight:700; line-height:1.8; }
+.tg-note strong{ font-weight:900; }
+.tg-banner{ border:var(--border); background:var(--lime); box-shadow:var(--shadow-sm); padding:9px 11px; font-size:12.5px; font-weight:800; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+
+/* ---------- Responsive ---------- */
+@media (min-width:640px){
+  .stats-strip{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .opt-grid.loc-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .pending-meta{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pending-actions{ grid-template-columns:1fr 1fr; }
+  .coupon-form{ grid-template-columns:minmax(0,1.2fr) minmax(0,.7fr) auto; }
+  .admin-stats{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .user-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .settings-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (min-width:960px){
+  .shell{ padding-inline:22px; }
+  .store-layout{ grid-template-columns:minmax(0,1fr) 382px; gap:22px; }
+  .checkout-col{ position:sticky; top:14px; }
+  .preset-grid{ grid-auto-flow:row; grid-template-columns:repeat(3,minmax(0,1fr)); overflow:visible; padding:4px 4px 6px; }
+  .builder-grid{ grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr); gap:16px; }
+  .admin-stats{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .user-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .hero{ padding:24px 26px; }
+  .hero-sticker{ min-width:180px; padding:14px 18px; }
+  .hero-sticker strong{ font-size:30px; }
+}
+@media (min-width:1220px){
+  .store-layout{ grid-template-columns:minmax(0,1fr) 410px; }
+  .user-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ticker-track{ animation:none; }
+  .live-dot{ animation:none; }
+  *{ transition-duration:.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="shell top-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4.5 6v5.4c0 4.6 3.1 8.1 7.5 9.6 4.4-1.5 7.5-5 7.5-9.6V6L12 3Z"/><path d="m8.8 12.1 2.2 2.2 4.2-4.4"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">VPN<span>BRUTAL</span></div>
+        <div class="brand-sub">پنل فروش و مدیریت اشتراک — بدون تعارف</div>
+      </div>
+    </div>
+    <div class="top-head-right">
+      <div class="top-status" id="top-status"><span class="live-dot"></span> سرورها آنلاین</div>
+      <div class="tg-user" id="top-user" hidden></div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span class="ticker-item">تحویل آنی پس از تایید پرداخت</span>
+    <span class="ticker-item">پروتکل VLESS Reality + VMess</span>
+    <span class="ticker-item">۵ لوکیشن: آلمان، هلند، فینلاند، ترکیه، امارات</span>
+    <span class="ticker-item">پینگ ~۱۸ms برای گیمینگ</span>
+    <span class="ticker-item">پرداخت کارت‌به‌کارت یا مستقیم در ربات تلگرام</span>
+    <span class="ticker-item">ضمانت بازگشت وجه ۷ روزه</span>
+    <span class="ticker-item">تحویل آنی پس از تایید پرداخت</span>
+    <span class="ticker-item">پروتکل VLESS Reality + VMess</span>
+    <span class="ticker-item">۵ لوکیشن: آلمان، هلند، فینلاند، ترکیه، امارات</span>
+    <span class="ticker-item">پینگ ~۱۸ms برای گیمینگ</span>
+    <span class="ticker-item">پرداخت کارت‌به‌کارت یا مستقیم در ربات تلگرام</span>
+    <span class="ticker-item">ضمانت بازگشت وجه ۷ روزه</span>
+  </div>
+</div>
+
+<div class="shell">
+  <nav class="tabs" role="tablist" aria-label="بخش‌های پنل">
+    <button type="button" class="tab-btn" role="tab" id="tabbtn-store" data-action="set-tab" data-tab="store" aria-controls="tab-store" aria-selected="true">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16l-1.2 11.2H5.2L4 8Z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg>
+      <span class="tab-text"><span class="tab-label">فروشگاه</span><span class="tab-sub">خرید و ساخت پلن</span></span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" id="tabbtn-mine" data-action="set-tab" data-tab="mine" aria-controls="tab-mine" aria-selected="false">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>
+      <span class="tab-text"><span class="tab-label">اشتراک من</span><span class="tab-sub">پیگیری و تمدید</span></span>
+    </button>
+    <button type="button" class="tab-btn" role="tab" id="tabbtn-admin" data-action="set-tab" data-tab="admin" aria-controls="tab-admin" aria-selected="false">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="0"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <span class="tab-text"><span class="tab-label">پنل ادمین</span><span class="tab-sub">مدیریت فروش</span></span>
+    </button>
+  </nav>
+
+  <main id="main">
+    <section id="tab-store" role="tabpanel" aria-labelledby="tabbtn-store"></section>
+    <section id="tab-mine" role="tabpanel" aria-labelledby="tabbtn-mine" hidden></section>
+    <section id="tab-admin" role="tabpanel" aria-labelledby="tabbtn-admin" hidden></section>
+  </main>
+
+  <footer class="foot">
+    <div>VPN BRUTAL — مینی‌اپ تلگرام • داده‌ها در SQLite مشترک با ربات ذخیره می‌شوند</div>
+    <div>پین پیش‌فرض مدیر: <span class="code ltr">1234</span></div>
+  </footer>
+</div>
+
+<div id="toast-root" aria-live="polite"></div>
+<div id="modal-root"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------------
+   Helpers
+   ------------------------------------------------------------------------ */
+var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+function toFaDigits(s){ return String(s).replace(/[0-9]/g, function(d){ return FA_DIGITS[+d]; }); }
+function faNum(n){
+  var v = Number(n);
+  if (!isFinite(v)) return '۰';
+  try {
+    return v.toLocaleString('fa-IR', { maximumFractionDigits: 2 });
+  } catch(e) {
+    return toFaDigits(v);
+  }
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+function $(sel, root){ return (root || document).querySelector(sel); }
+function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} }
+function ssGet(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }
+function ssSet(k, v){ try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch(e){} }
+function clamp(n, lo, hi){ n = Number(n); if (!isFinite(n)) return lo; return Math.max(lo, Math.min(hi, n)); }
+function faDate(isoStr){
+  if (!isoStr) return '—';
+  var d = new Date(isoStr);
+  if (isNaN(d.getTime())) return '—';
+  try { return new Intl.DateTimeFormat('fa-IR', { year:'numeric', month:'short', day:'numeric' }).format(d); }
+  catch(e){ return d.toLocaleDateString(); }
+}
+function faDateTime(isoStr){
+  if (!isoStr) return '—';
+  var d = new Date(isoStr);
+  if (isNaN(d.getTime())) return '—';
+  try {
+    return new Intl.DateTimeFormat('fa-IR', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }).format(d);
+  } catch(e){ return d.toLocaleString(); }
+}
+
+/* ------------------------------------------------------------------------
+   Telegram Mini App integration
+   ------------------------------------------------------------------------ */
+var TG_WEBAPP = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+var tg = { available: false, initData: '', user: null, startParam: '', platform: '', started: false };
+
+function initTelegram(){
+  if (!TG_WEBAPP || tg.started) return;
+  tg.started = true;
+  try { TG_WEBAPP.ready(); } catch(e){}
+  try { TG_WEBAPP.expand(); } catch(e){}
+  try { if (typeof TG_WEBAPP.disableVerticalSwipes === 'function') TG_WEBAPP.disableVerticalSwipes(); } catch(e){}
+  try {
+    tg.initData = TG_WEBAPP.initData || '';
+    tg.platform = TG_WEBAPP.platform || '';
+    tg.startParam = (TG_WEBAPP.initDataUnsafe && TG_WEBAPP.initDataUnsafe.start_param) || '';
+    var u = TG_WEBAPP.initDataUnsafe && TG_WEBAPP.initDataUnsafe.user;
+    if (tg.initData && u && u.id) tg.user = u;
+    tg.available = !!tg.initData;
+  } catch(e){ tg.available = false; tg.user = null; tg.initData = ''; }
+  try { if (TG_WEBAPP.setHeaderColor) TG_WEBAPP.setHeaderColor('#000000'); } catch(e){}
+  try { if (TG_WEBAPP.setBackgroundColor) TG_WEBAPP.setBackgroundColor('#F4F4F0'); } catch(e){}
+}
+
+function tgHaptic(style){
+  try {
+    if (TG_WEBAPP && TG_WEBAPP.HapticFeedback && typeof TG_WEBAPP.HapticFeedback.impactOccurred === 'function') {
+      TG_WEBAPP.HapticFeedback.impactOccurred(style || 'light');
+    }
+  } catch(e){}
+}
+
+function tgHeaders(extra){
+  var headers = {};
+  if (extra) { Object.keys(extra).forEach(function(k){ headers[k] = extra[k]; }); }
+  if (tg.initData) headers['X-Telegram-Init-Data'] = tg.initData;
+  return headers;
+}
+
+function tgDisplayName(u){
+  if (!u) return '';
+  var name = [u.first_name, u.last_name].filter(Boolean).join(' ').trim();
+  if (name) return name;
+  return u.username ? ('@' + u.username) : ('کاربر ' + u.id);
+}
+
+function tgUsername(u){
+  return (u && u.username) ? ('@' + String(u.username).toLowerCase()) : '';
+}
+
+function tgLookupQuery(u){
+  if (!u) return '';
+  var un = tgUsername(u);
+  return un || String(u.id);
+}
+
+function renderTelegramChrome(){
+  var el = document.getElementById('top-user');
+  if (!el) return;
+  if (!tg.user) { el.hidden = true; el.innerHTML = ''; return; }
+  var initial = esc(String(tg.user.first_name || tg.user.username || 'T').slice(0, 1));
+  el.hidden = false;
+  el.innerHTML = '<span class="tg-ava" aria-hidden="true">' + initial + '</span><span>تلگرام: <b>' + esc(tgDisplayName(tg.user)) + '</b>' + (tg.user.username ? ' <span class="ltr">(@' + esc(tg.user.username) + ')</span>' : '') + '</span>';
+}
+
+function telegramPayUrl(order, botUsername){
+  var raw = String(botUsername || '').trim().replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
+  if (!raw || !order || !order.tracking_code) return '';
+  return 'https://t.me/' + raw + '?start=pay_' + encodeURIComponent(order.tracking_code);
+}
+
+var ICON = {
+  check: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>',
+  x: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>',
+  copy: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11"/><path d="M15.5 8.5V4.5h-11v11h4"/></svg>',
+  search: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>',
+  lock: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  plus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  refresh: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4.5H15"/></svg>',
+  user: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.7-3.7 3.4-5.6 7-5.6s6.3 1.9 7 5.6"/></svg>',
+  tag: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7.5L20 12.5 12.5 20 4 11.5V4Z"/><circle cx="8.3" cy="8.3" r="1.3" fill="currentColor" stroke="none"/></svg>',
+  bag: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-1.2 11.2H5.2L4 8Z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg>',
+  shield: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 4.5 6v5.4c0 4.6 3.1 8.1 7.5 9.6 4.4-1.5 7.5-5 7.5-9.6V6L12 3Z"/></svg>'
+};
+
+/* ------------------------------------------------------------------------
+   State
+   ------------------------------------------------------------------------ */
+initTelegram();
+
+var state = {
+  data: null,
+  loadError: '',
+  loadingData: false,
+  tab: ssGet('vpn_tab') || 'store',
+  selection: { mode: 'custom', planId: null },
+  builder: { days: 30, gb: 50, devices: 1, location: 'آلمان', protocol: 'VLESS Reality' },
+  coupon: '',
+  couponInput: '',
+  couponMsg: '',
+  checkout: { contact: '', payment: 'card' },
+  lastOrder: null,
+  lastPayment: null,
+  orderError: '',
+  submitting: false,
+  lookupInput: ssGet('vpn_lookup_input') || lsGet('vpn_last_tracking') || '',
+  lookup: { loading: false, result: null, error: '', searched: false },
+  renewingId: null,
+  renewResult: null,
+  adminPin: ssGet('vpn_admin_pin') || '',
+  adminPinInput: '',
+  adminLoginError: '',
+  adminBusy: '',
+  tgAdmin: false,
+  tgBusy: false,
+  admin: null,
+  adminLoading: false,
+  adminError: '',
+  adminTab: ssGet('vpn_admin_tab') || 'orders',
+  orderFilter: 'all',
+  adminMsg: null,
+  settingsDraft: null,
+  couponForm: { code: '', percent: '', msg: '', ok: false },
+  showToken: false,
+  toast: null,
+  modal: null
+};
+
+/* Auto-fill Telegram user identity when the Mini App is opened inside Telegram */
+if (tg.user) {
+  if (tg.user.username) {
+    state.checkout.contact = tgUsername(tg.user);
+  }
+  state.lookupInput = tgLookupQuery(tg.user);
+}
+
+var LOC_CODES = { 'آلمان':'DE', 'هلند':'NL', 'فینلاند':'FI', 'ترکیه':'TR', 'امارات':'AE' };
+var ACCENTS = ['lime','yellow','coral','blue'];
+var ADMIN_TABS = ['orders','users','coupons','settings'];
+
+function plans(){ return (state.data && state.data.plans) || []; }
+function settings(){
+  return (state.data && state.data.settings) || {
+    price_per_gb: 1800, price_per_day: 450, device_fee: 15000,
+    card_number: '', card_holder: '', bot_username: '@VpnBrutalBot'
+  };
+}
+function locations(){ return (state.data && state.data.locations) || ['آلمان','هلند','فینلاند','ترکیه','امارات']; }
+function protocols(){ return (state.data && state.data.protocols) || ['VLESS Reality','VMess']; }
+function findPlan(id){ var n = Number(id); var list = plans(); for (var i=0;i<list.length;i++){ if (Number(list[i].id) === n) return list[i]; } return null; }
+function findCoupon(code){
+  var c = String(code || '').trim().toUpperCase();
+  var list = (state.data && state.data.coupons) || [];
+  for (var i=0;i<list.length;i++){ if (String(list[i].code).toUpperCase() === c) return list[i]; }
+  return null;
+}
+function minPlanPrice(){ var list = plans(); if (!list.length) return 0; var m = Infinity; list.forEach(function(p){ if (Number(p.price_toman) < m) m = Number(p.price_toman); }); return m === Infinity ? 0 : m; }
+
+/* ------------------------------------------------------------------------
+   Pricing
+   ------------------------------------------------------------------------ */
+function currentSpec(){
+  if (state.selection.mode === 'preset') {
+    var plan = findPlan(state.selection.planId);
+    if (plan) {
+      return {
+        mode: 'preset', planId: Number(plan.id), planName: plan.name,
+        days: Number(plan.days), gb: Number(plan.gb), devices: Number(plan.devices),
+        location: plan.location, protocol: plan.protocol, subtotal: Number(plan.price_toman)
+      };
+    }
+    state.selection = { mode: 'custom', planId: null };
+  }
+  var b = state.builder, s = settings();
+  var subtotal = Number(b.days) * Number(s.price_per_day) + Number(b.gb) * Number(s.price_per_gb) + Math.max(0, Number(b.devices) - 1) * Number(s.device_fee);
+  return {
+    mode: 'custom', planId: null, planName: 'پلن سفارشی',
+    days: Number(b.days), gb: Number(b.gb), devices: Number(b.devices),
+    location: b.location, protocol: b.protocol, subtotal: subtotal
+  };
+}
+function priceInfo(){
+  var spec = currentSpec();
+  var coupon = state.coupon ? findCoupon(state.coupon) : null;
+  var percent = coupon ? Number(coupon.percent) : 0;
+  var discount = percent ? Math.round(spec.subtotal * percent / 100) : 0;
+  return { spec: spec, subtotal: spec.subtotal, percent: percent, discount: discount, total: Math.max(0, spec.subtotal - discount), coupon: coupon };
+}
+
+/* ------------------------------------------------------------------------
+   API helpers
+   ------------------------------------------------------------------------ */
+function api(path, opts){
+  opts = opts || {};
+  var headers = tgHeaders({ 'Content-Type': 'application/json' });
+  if (opts.headers) { Object.keys(opts.headers).forEach(function(k){ headers[k] = opts.headers[k]; }); }
+  return fetch(path, { method: opts.method || 'GET', headers: headers, body: opts.body, cache: 'no-store' }).then(function(res){
+    return res.text().then(function(txt){
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = null; }
+      if (!res.ok || !data || data.ok === false) {
+        var err = new Error((data && data.error) || 'خطا در ارتباط با سرور.');
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    });
+  }, function(){
+    throw new Error('ارتباط با سرور برقرار نشد. اتصال را بررسی کن.');
+  });
+}
+
+function refreshLoad(){
+  return api('/api/load').then(function(d){
+    if (d && d.plans) { state.data = d; render(); }
+    return d;
+  }).catch(function(){ return null; });
+}
+
+/* ------------------------------------------------------------------------
+   Toast + modal
+   ------------------------------------------------------------------------ */
+var toastTimer = null;
+function toast(text, type){
+  state.toast = { text: String(text), type: type || 'ok', id: Date.now() + Math.random() };
+  renderToast();
+  if (toastTimer) clearTimeout(toastTimer);
+  var id = state.toast.id;
+  toastTimer = setTimeout(function(){
+    if (state.toast && state.toast.id === id) { state.toast = null; renderToast(); }
+  }, 3000);
+}
+function renderToast(){
+  var root = $('#toast-root');
+  if (!root) return;
+  if (!state.toast) { root.innerHTML = ''; return; }
+  root.innerHTML = '<div class="toast' + (state.toast.type === 'error' ? ' toast-error' : '') + '" role="status">' + esc(state.toast.text) + '</div>';
+}
+
+function openModal(cfg){ state.modal = cfg; renderModal(); }
+function closeModal(){ state.modal = null; renderModal(); }
+function renderModal(){
+  var root = $('#modal-root');
+  if (!root) return;
+  if (!state.modal) {
+    root.innerHTML = '';
+    document.body.classList.remove('modal-open');
+    return;
+  }
+  var m = state.modal;
+  var bodyHtml = m.textarea !== undefined
+    ? '<p>' + esc(m.text || '') + '</p><textarea id="modal-copy-text" class="modal-copy-area" readonly rows="4" aria-label="متنی که باید کپی شود">' + esc(m.textarea) + '</textarea>'
+    : '<p>' + esc(m.text || '') + '</p>';
+  var cancelHtml = m.cancelLabel === false ? '' : '<button type="button" id="modal-cancel" class="btn" data-action="modal-cancel">انصراف</button>';
+  root.innerHTML =
+    '<div class="modal-backdrop" data-action="modal-backdrop">' +
+      '<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+        '<h3 id="modal-title">' + esc(m.title || 'تایید') + '</h3>' +
+        bodyHtml +
+        '<div class="modal-actions">' +
+          cancelHtml +
+          '<button type="button" id="modal-confirm" class="btn ' + (m.danger ? 'btn-coral' : 'btn-lime') + '" data-action="modal-confirm">' + esc(m.confirmLabel || 'تایید') + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  document.body.classList.add('modal-open');
+  if (m.textarea !== undefined) {
+    var ta = document.getElementById('modal-copy-text');
+    if (ta) { try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch(e){} }
+    var okBtn = document.getElementById('modal-confirm');
+    if (okBtn) { try { okBtn.focus(); } catch(e){} }
+  } else {
+    var cancel = document.getElementById('modal-cancel');
+    if (cancel) { try { cancel.focus(); } catch(e){} }
+  }
+}
+
+function openCopyModal(text){
+  state.modal = {
+    title: 'کپی دستی متن',
+    text: 'متن زیر انتخاب شده است؛ دکمه کپی صفحه‌کلید را بزن یا لمس طولانی کن و Copy را انتخاب کن.',
+    textarea: String(text == null ? '' : text),
+    confirmLabel: 'بستن',
+    cancelLabel: false,
+    onConfirm: null
+  };
+  renderModal();
+}
+
+function copyText(text, btn){
+  text = String(text == null ? '' : text);
+  function done(ok){
+    if (ok) {
+      toast('کپی شد: ' + (text.length > 48 ? text.slice(0, 48) + '…' : text));
+      if (btn && btn.isConnected) {
+        var orig = btn.innerHTML;
+        btn.innerHTML = ICON.check + ' کپی شد';
+        setTimeout(function(){ if (btn.isConnected) btn.innerHTML = orig; }, 1400);
+      }
+    } else {
+      openCopyModal(text);
+    }
+  }
+  function fallback(){
+    var ok = false;
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch(e){ ok = false; }
+    done(ok);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+  } else {
+    fallback();
+  }
+}
+
+/* ------------------------------------------------------------------------
+   Data sanity + focus preservation
+   ------------------------------------------------------------------------ */
+function sanitizeState(){
+  if (['store','mine','admin'].indexOf(state.tab) < 0) state.tab = 'store';
+  if (ADMIN_TABS.indexOf(state.adminTab) < 0) state.adminTab = 'orders';
+  var b = state.builder;
+  b.days = clamp(Math.round(Number(b.days) || 30), 7, 365);
+  b.gb = clamp(Math.round(Number(b.gb) || 50), 10, 500);
+  b.devices = clamp(Math.round(Number(b.devices) || 1), 1, 5);
+  if (locations().indexOf(b.location) < 0) b.location = locations()[0];
+  if (protocols().indexOf(b.protocol) < 0) b.protocol = protocols()[0];
+  if (state.selection.mode === 'preset' && !findPlan(state.selection.planId)) {
+    state.selection = { mode: 'custom', planId: null };
+  }
+  if (state.coupon && !findCoupon(state.coupon)) { state.coupon = ''; }
+}
+
+function withFocus(fn){
+  var active = document.activeElement;
+  var id = active && active.id ? active.id : null;
+  var sel = null;
+  try { if (id && typeof active.selectionStart === 'number') sel = [active.selectionStart, active.selectionEnd]; } catch(e){}
+  fn();
+  if (id) {
+    var el = document.getElementById(id);
+    if (el && document.activeElement !== el) {
+      try {
+        el.focus({ preventScroll: true });
+        if (sel && typeof el.setSelectionRange === 'function' && typeof el.type === 'string' && el.type !== 'number') el.setSelectionRange(sel[0], sel[1]);
+      } catch(e){}
+    }
+  }
+}
+
+/* ------------------------------------------------------------------------
+   Store — skeleton & renderers
+   ------------------------------------------------------------------------ */
+function storeSkeleton(){
+  return '' +
+  '<section class="hero brutal-yellow">' +
+    '<div class="hero-copy">' +
+      '<span class="kicker">// فروشگاه VPN بروتال</span>' +
+      '<h1>اینترنت آزاد، <span class="hl">بدون تعارف.</span></h1>' +
+      '<p>پلن دلخواهت را خودت بساز یا از بین پلن‌های آماده انتخاب کن. پرداخت کارت‌به‌کارت یا مستقیم در ربات تلگرام؛ تحویل آنی پس از تایید پرداخت.</p>' +
+      '<div class="hero-cta">' +
+        '<button type="button" class="btn btn-ink" data-action="goto-builder">ساخت پلن سفارشی</button>' +
+        '<button type="button" class="btn" data-action="goto-presets">دیدن پلن‌های آماده</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="hero-sticker" aria-hidden="true">' +
+      '<span>شروع از</span>' +
+      '<strong id="hero-min-price">—</strong>' +
+      '<span>تومان</span>' +
+      '<small>ضمانت بازگشت ۷ روزه</small>' +
+    '</div>' +
+  '</section>' +
+  '<div class="stats-strip" id="stats-strip"></div>' +
+  '<div class="store-layout">' +
+    '<div class="store-main">' +
+      '<section class="section" id="presets">' +
+        '<div class="section-head">' +
+          '<h2><span class="sec-num">۰۱</span> پلن‌های آماده</h2>' +
+          '<p>یک‌تپ انتخاب کن؛ همان لحظه می‌ری برای پرداخت.</p>' +
+        '</div>' +
+        '<div class="preset-grid" id="presets-body"></div>' +
+      '</section>' +
+      '<section class="section" id="builder">' +
+        '<div class="section-head">' +
+          '<h2><span class="sec-num">۰۲</span> ساخت پلن سفارشی</h2>' +
+          '<p>مدت، حجم و تعداد کاربر را خودت تنظیم کن؛ قیمت زنده محاسبه می‌شود.</p>' +
+        '</div>' +
+        '<div class="builder-grid">' +
+          '<div class="ctrl-panel brutal" id="builder-controls"></div>' +
+          '<div class="price-panel brutal-yellow" id="builder-summary"></div>' +
+        '</div>' +
+      '</section>' +
+    '</div>' +
+    '<aside class="checkout-col">' +
+      '<div class="checkout brutal" id="checkout">' +
+        '<div class="checkout-head"><span>' + ICON.bag + ' تسویه و ثبت سفارش</span><span class="small" style="color:#cfcfc7">۲۴ ساعته</span></div>' +
+        '<div class="checkout-body" id="checkout-body"></div>' +
+      '</div>' +
+    '</aside>' +
+  '</div>';
+}
+
+function renderStore(){
+  var root = $('#tab-store');
+  if (!root) return;
+  if (!root.dataset.rendered || !$('#checkout-body', root)) {
+    root.innerHTML = storeSkeleton();
+    root.dataset.rendered = '1';
+  }
+  var mp = minPlanPrice();
+  var hp = $('#hero-min-price', root);
+  if (hp) hp.textContent = mp ? faNum(mp) : '—';
+  renderStats();
+  renderPresets();
+  renderBuilderControls();
+  renderBuilderSummary();
+  renderCheckout();
+}
+
+function renderStats(){
+  var el = $('#stats-strip');
+  if (!el) return;
+  var st = (state.data && state.data.stats) || {};
+  var boxes = [
+    { n: faNum(st.servers != null ? st.servers : 12), l: 'سرور فعال' },
+    { n: faNum(st.uptime != null ? st.uptime : 99.9) + '٪', l: 'آپتایم شبکه' },
+    { n: faNum(st.orders_total != null ? st.orders_total : 0), l: 'سفارش ثبت‌شده' },
+    { n: faNum(st.traffic_gb != null ? st.traffic_gb : 0) + ' GB', l: 'ترافیک فروخته‌شده' }
+  ];
+  el.innerHTML = boxes.map(function(b){
+    return '<div class="stat-box"><span class="stat-num">' + b.n + '</span><span class="stat-label">' + b.l + '</span></div>';
+  }).join('');
+}
+
+function renderPresets(){
+  var el = $('#presets-body');
+  if (!el) return;
+  var list = plans();
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-box">هنوز پلن آماده‌ای تعریف نشده است. از بخش ساخت پلن سفارشی استفاده کن.</div>';
+    return;
+  }
+  el.innerHTML = list.map(function(p){
+    var selected = state.selection.mode === 'preset' && Number(state.selection.planId) === Number(p.id);
+    var accent = ACCENTS.indexOf(p.accent) >= 0 ? p.accent : 'lime';
+    return '<article class="preset-card' + (selected ? ' selected' : '') + '">' +
+      '<div class="preset-head accent-' + accent + '">' +
+        '<h3 class="preset-name">' + esc(p.name) + '</h3>' +
+        (p.badge ? '<span class="preset-badge">' + esc(p.badge) + '</span>' : '') +
+      '</div>' +
+      '<div class="preset-body">' +
+        '<p class="preset-tag">' + esc(p.tagline || '') + '</p>' +
+        '<div class="preset-price"><span class="num">' + faNum(p.price_toman) + '</span><span class="unit">تومان / ' + faNum(p.days) + ' روز</span></div>' +
+        '<div class="spec-grid">' +
+          '<div class="spec"><span>مدت</span><strong class="num">' + faNum(p.days) + ' روز</strong></div>' +
+          '<div class="spec"><span>حجم</span><strong class="num">' + faNum(p.gb) + ' GB</strong></div>' +
+          '<div class="spec"><span>کاربر همزمان</span><strong class="num">' + faNum(p.devices) + ' دستگاه</strong></div>' +
+          '<div class="spec"><span>لوکیشن</span><strong>' + esc(p.location) + '</strong></div>' +
+        '</div>' +
+        '<div class="preset-proto">پروتکل: <strong class="ltr">' + esc(p.protocol) + '</strong></div>' +
+        '<div class="preset-foot">' +
+          '<button type="button" class="btn ' + (selected ? 'btn-lime' : 'btn-ink') + ' btn-block" data-action="select-plan" data-plan="' + Number(p.id) + '">' + (selected ? ICON.check + ' انتخاب شده — ادامه خرید' : 'خرید این پلن') + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+function renderBuilderControls(){
+  var el = $('#builder-controls');
+  if (!el) return;
+  var b = state.builder, s = settings();
+  var isCustom = state.selection.mode === 'custom';
+  var daysChips = [30, 60, 90, 180, 365];
+  var gbChips = [30, 50, 100, 200, 500];
+  var devList = [1, 2, 3, 4, 5];
+  var applied = state.coupon ? findCoupon(state.coupon) : null;
+  var sampleCoupons = ((state.data && state.data.coupons) || []).slice(0, 3);
+
+  var html = '';
+  html += '<div class="builder-mode-note" id="builder-mode-note">' +
+    '<span class="chip ' + (isCustom ? 'chip-lime' : 'chip-muted') + '">' + (isCustom ? 'حالت: ساخت پلن سفارشی' : 'حالت: پلن آماده انتخاب شده') + '</span>' +
+    '<span class="muted">با تغییر هر گزینه به ساخت پلن سفارشی برمی‌گردی.</span>' +
+  '</div>';
+
+  // Days
+  html += '<div class="ctrl">' +
+    '<div class="ctrl-head">' +
+      '<label for="days-range">مدت زمان</label>' +
+      '<div class="ctrl-val">' +
+        '<button type="button" class="step-btn" data-action="step-days" data-delta="-1" aria-label="کاهش مدت زمان">' + ICON.minus + '</button>' +
+        '<output id="days-display" class="big num" for="days-range">' + faNum(b.days) + ' <small>روز</small></output>' +
+        '<button type="button" class="step-btn" data-action="step-days" data-delta="1" aria-label="افزایش مدت زمان">' + ICON.plus + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<input type="range" id="days-range" class="range" min="7" max="365" step="1" value="' + Number(b.days) + '" aria-label="مدت زمان به روز">' +
+    '<div class="range-caps"><span>۷ روز</span><span>۳۶۵ روز</span></div>' +
+    '<div class="chip-row">' + daysChips.map(function(v){
+      return '<button type="button" class="chip-btn' + (Number(b.days) === v ? ' active' : '') + '" data-action="chip-days" data-value="' + v + '">' + faNum(v) + ' روز</button>';
+    }).join('') + '</div>' +
+  '</div>';
+
+  // GB
+  html += '<div class="ctrl">' +
+    '<div class="ctrl-head">' +
+      '<label for="gb-range">حجم مصرفی</label>' +
+      '<div class="ctrl-val">' +
+        '<button type="button" class="step-btn" data-action="step-gb" data-delta="-5" aria-label="کاهش حجم">' + ICON.minus + '</button>' +
+        '<output id="gb-display" class="big num" for="gb-range">' + faNum(b.gb) + ' <small>GB</small></output>' +
+        '<button type="button" class="step-btn" data-action="step-gb" data-delta="5" aria-label="افزایش حجم">' + ICON.plus + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<input type="range" id="gb-range" class="range" min="10" max="500" step="5" value="' + Number(b.gb) + '" aria-label="حجم مصرفی به گیگابایت">' +
+    '<div class="range-caps"><span>۱۰ GB</span><span>۵۰۰ GB</span></div>' +
+    '<div class="chip-row">' + gbChips.map(function(v){
+      return '<button type="button" class="chip-btn' + (Number(b.gb) === v ? ' active' : '') + '" data-action="chip-gb" data-value="' + v + '">' + faNum(v) + ' GB</button>';
+    }).join('') + '</div>' +
+  '</div>';
+
+  // Devices
+  html += '<div class="ctrl">' +
+    '<div class="ctrl-head">' +
+      '<span class="clabel">تعداد کاربر همزمان</span>' +
+      '<span class="muted small">هر دستگاه اضافه: ' + faNum(s.device_fee) + ' تومان</span>' +
+    '</div>' +
+    '<div class="opt-grid device-grid" role="group" aria-label="تعداد کاربر همزمان">' + devList.map(function(v){
+      return '<button type="button" class="opt-btn' + (Number(b.devices) === v ? ' active' : '') + '" data-action="set-devices" data-value="' + v + '" aria-pressed="' + (Number(b.devices) === v) + '"><span class="num" style="font-size:17px">' + faNum(v) + '</span><small>دستگاه</small></button>';
+    }).join('') + '</div>' +
+  '</div>';
+
+  // Location
+  html += '<div class="ctrl">' +
+    '<div class="ctrl-head"><span class="clabel">لوکیشن سرور</span><span class="muted small">۵ کشور</span></div>' +
+    '<div class="opt-grid loc-grid" role="group" aria-label="لوکیشن سرور">' + locations().map(function(loc){
+      var active = b.location === loc;
+      return '<button type="button" class="opt-btn' + (active ? ' active' : '') + '" data-action="set-location" data-value="' + esc(loc) + '" aria-pressed="' + active + '"><span class="opt-main"><span class="loc-code">' + esc(LOC_CODES[loc] || 'XX') + '</span>' + esc(loc) + '</span></button>';
+    }).join('') + '</div>' +
+  '</div>';
+
+  // Protocol
+  html += '<div class="ctrl">' +
+    '<div class="ctrl-head"><span class="clabel">پروتکل اتصال</span></div>' +
+    '<div class="opt-grid proto-grid" role="group" aria-label="پروتکل اتصال">' +
+      protocols().map(function(pr){
+        var active = b.protocol === pr;
+        var sub = pr === 'VLESS Reality' ? 'پیشنهاد‌شده؛ پایداری بالا' : 'سازگاری با اپ‌های قدیمی‌تر';
+        return '<button type="button" class="opt-btn' + (active ? ' active' : '') + '" data-action="set-protocol" data-value="' + esc(pr) + '" aria-pressed="' + active + '"><span class="opt-main ltr">' + esc(pr) + '</span><small>' + sub + '</small></button>';
+      }).join('') +
+    '</div>' +
+  '</div>';
+
+  // Coupon
+  html += '<div class="ctrl">' +
+    '<div class="ctrl-head"><label for="coupon-input">کد تخفیف</label><span class="muted small">اختیاری — روی پلن آماده هم اعمال می‌شود</span></div>';
+  if (applied) {
+    html += '<div class="coupon-applied">' +
+      '<span>' + ICON.tag + ' کد <strong class="ltr">' + esc(applied.code) + '</strong> فعال است — ' + faNum(applied.percent) + '٪ تخفیف</span>' +
+      '<button type="button" class="btn btn-sm" data-action="remove-coupon">حذف کد</button>' +
+    '</div>';
+  } else {
+    html += '<div class="coupon-row">' +
+      '<input id="coupon-input" class="input ltr" type="text" placeholder="WELCOME20" value="' + esc(state.couponInput) + '" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20">' +
+      '<button type="button" class="btn btn-yellow" data-action="apply-coupon">اعمال</button>' +
+    '</div>';
+    if (sampleCoupons.length) {
+      html += '<div class="hint">کد نمونه: ' + sampleCoupons.map(function(c){
+        return '<button type="button" class="link-chip" data-action="coupon-sample" data-code="' + esc(c.code) + '">' + esc(c.code) + ' (' + faNum(c.percent) + '٪)</button>';
+      }).join(' ') + '</div>';
+    }
+    if (state.couponMsg) html += '<div class="msg msg-error" style="margin-top:8px">' + esc(state.couponMsg) + '</div>';
+  }
+  html += '</div>';
+
+  el.innerHTML = html;
+}
+
+function sumRowHtml(label, valueHtml, cls){
+  return '<div class="sum-row' + (cls ? ' ' + cls : '') + '"><span>' + esc(label) + '</span><span class="v">' + valueHtml + '</span></div>';
+}
+
+function renderBuilderSummary(){
+  var el = $('#builder-summary');
+  if (!el) return;
+  var p = priceInfo(), spec = p.spec, s = settings();
+  var html = '<div class="price-head"><span class="price-title">پیش‌فاکتور زنده</span><span class="chip ' + (spec.mode === 'preset' ? 'chip-blue' : 'chip-lime') + '">' + (spec.mode === 'preset' ? 'پلن آماده' : 'پلن سفارشی') + '</span></div>';
+  html += '<div class="price-rows">';
+  if (spec.mode === 'preset') {
+    html += sumRowHtml('پلن آماده: ' + spec.planName, faNum(spec.subtotal) + ' تومان');
+  } else {
+    html += sumRowHtml('حجم: ' + faNum(spec.gb) + ' GB × ' + faNum(s.price_per_gb) + ' تومان', faNum(spec.gb * Number(s.price_per_gb)) + ' تومان');
+    html += sumRowHtml('مدت: ' + faNum(spec.days) + ' روز × ' + faNum(s.price_per_day) + ' تومان', faNum(spec.days * Number(s.price_per_day)) + ' تومان');
+    var extra = Math.max(0, spec.devices - 1);
+    html += sumRowHtml('کاربر همزمان: ' + faNum(spec.devices) + ' دستگاه' + (extra ? ' (' + faNum(extra) + ' اضافه)' : ''), faNum(extra * Number(s.device_fee)) + ' تومان');
+  }
+  if (p.coupon) {
+    html += sumRowHtml('تخفیف ' + p.coupon.code + ' (' + faNum(p.percent) + '٪)', '− ' + faNum(p.discount) + ' تومان', 'discount');
+  }
+  html += '</div>';
+  html += '<div class="sum-total"><span>جمع کل</span><span class="amt">' + faNum(p.total) + ' <small>تومان</small></span></div>';
+  html += '<div class="price-foot">' + faNum(spec.days) + ' روزه • ' + faNum(spec.gb) + ' GB • ' + faNum(spec.devices) + ' کاربر همزمان<br>' + esc(spec.location) + ' • <span class="ltr">' + esc(spec.protocol) + '</span><br>قیمت نهایی هنگام ثبت سفارش در سرور تایید می‌شود.</div>';
+  el.innerHTML = html;
+}
+
+function renderCheckout(){
+  var body = $('#checkout-body');
+  if (!body) return;
+  if (state.lastOrder) { body.innerHTML = successHtml(state.lastOrder); return; }
+  var p = priceInfo(), spec = p.spec, s = settings();
+  var pay = state.checkout.payment;
+  var contact = state.checkout.contact;
+  var html = '';
+  html += '<div class="co-summary">' +
+    '<div class="co-title-row"><strong>' + esc(spec.planName) + '</strong>' +
+      (spec.mode === 'preset' ? '<button type="button" class="link-btn" data-action="edit-custom">ویرایش به‌صورت سفارشی</button>' : '') +
+    '</div>' +
+    '<div class="co-specs">' + faNum(spec.days) + ' روز · ' + faNum(spec.gb) + ' GB · ' + faNum(spec.devices) + ' کاربر همزمان<br>' + esc(spec.location) + ' · <span class="ltr">' + esc(spec.protocol) + '</span></div>' +
+    (p.coupon ? '<div class="co-discount">تخفیف <strong class="ltr">' + esc(p.coupon.code) + '</strong> (' + faNum(p.percent) + '٪): − ' + faNum(p.discount) + ' تومان</div>' : '') +
+    '<div class="co-total"><span>قابل پرداخت</span><span class="num">' + faNum(p.total) + ' <small>تومان</small></span></div>' +
+  '</div>';
+
+  var tgNote = '';
+  if (tg.user) {
+    tgNote = '<div class="tg-note">' + ICON.user + ' ورود از تلگرام: <strong>' + esc(tgDisplayName(tg.user)) + '</strong>' +
+      (tg.user.username ? ' • <span class="ltr">@' + esc(tg.user.username) + '</span>' : '') +
+      ' • شناسه: <span class="ltr num">' + esc(String(tg.user.id)) + '</span><br>' +
+      (tg.user.username ? 'آیدی تلگرامت خودکار پر شده؛ می‌توانی شماره تماس هم به‌جای آن بنویسی.' : 'یوزرنیم تلگرام نداری؛ شماره موبایل خود را وارد کن تا اشتراک به حسابت وصل شود.') +
+      '</div>';
+  }
+  html += '<div class="field">' +
+    '<label for="contact-input">آیدی تلگرام یا شماره تماس</label>' +
+    '<input id="contact-input" class="input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="@username یا 09123456789" value="' + esc(contact) + '">' +
+    tgNote +
+    '<div class="hint">اشتراک و پیگیری به همین آیدی یا شماره گره می‌خورد.</div>' +
+  '</div>';
+
+  html += '<div class="field">' +
+    '<div class="field-label">روش پرداخت</div>' +
+    '<div class="pay-grid">' +
+      '<button type="button" class="opt-btn pay-opt' + (pay === 'card' ? ' active' : '') + '" data-action="select-payment" data-value="card" aria-pressed="' + (pay === 'card') + '"><strong>کارت‌به‌کارت</strong><small>واریز به کارت و ارسال رسید</small></button>' +
+      '<button type="button" class="opt-btn pay-opt' + (pay === 'telegram' ? ' active' : '') + '" data-action="select-payment" data-value="telegram" aria-pressed="' + (pay === 'telegram') + '"><strong>ربات تلگرام</strong><small>ثبت و ارسال رسید در ربات</small></button>' +
+    '</div>' +
+  '</div>';
+
+  if (pay === 'card') {
+    html += '<div class="pay-note">' +
+      '<div class="pay-note-head"><span>کارت مقصد</span><button type="button" class="btn btn-sm" data-action="copy" data-copy="' + esc(s.card_number) + '">' + ICON.copy + ' کپی کارت</button></div>' +
+      '<div class="card-num">' + esc(s.card_number) + '</div>' +
+      '<div class="hint">به نام ' + esc(s.card_holder) + ' — بعد از ثبت سفارش، کد پیگیری را با رسید در ربات تلگرام بفرست.</div>' +
+    '</div>';
+  } else {
+    html += '<div class="pay-note pay-note-blue">' +
+      '<div>بعد از ثبت سفارش، کد پیگیری را در ربات تلگرام <strong class="ltr">' + esc(s.bot_username || '@VpnBrutalBot') + '</strong> بفرست تا ربات رسید را به مدیر برساند و اشتراک تایید شود.</div>' +
+    '</div>';
+  }
+
+  if (state.orderError) html += '<div class="msg msg-error" role="alert">' + esc(state.orderError) + '</div>';
+
+  html += '<button type="button" id="submit-order" class="btn btn-lime btn-block btn-xl" data-action="submit-order"' + (state.submitting ? ' disabled' : '') + '>' + (state.submitting ? 'در حال ثبت سفارش...' : 'ثبت سفارش و دریافت کد پیگیری') + '</button>';
+  html += '<div class="hint center">کد پیگیری بلافاصله صادر می‌شود؛ لینک اشتراک پس از تایید پرداخت فعال می‌شود.</div>';
+
+  body.innerHTML = html;
+}
+
+function successHtml(order){
+  var pay = state.lastPayment || {};
+  var s = settings();
+  var isCard = (pay.method || 'card') === 'card';
+  var cardNum = pay.card_number || s.card_number || '';
+  var cardHolder = pay.card_holder || s.card_holder || '';
+  var bot = (pay.bot_username || s.bot_username || '@VpnBrutalBot');
+  var payUrl = telegramPayUrl(order, bot);
+  var html = '';
+  html += '<div class="success-banner">' + ICON.check + ' سفارش با موفقیت ثبت شد!</div>';
+  html += '<div class="success-code">' +
+    '<div class="label">کد پیگیری شما</div>' +
+    '<span class="code">' + esc(order.tracking_code) + '</span>' +
+    '<button type="button" class="btn btn-sm btn-ink" data-action="copy" data-copy="' + esc(order.tracking_code) + '">' + ICON.copy + ' کپی کد پیگیری</button>' +
+  '</div>';
+  html += '<div class="co-summary">' +
+    '<div class="co-title-row"><strong>' + esc(order.plan_name) + '</strong><span class="chip chip-yellow">در انتظار تایید پرداخت</span></div>' +
+    '<div class="co-specs">' + faNum(order.days) + ' روز · ' + faNum(order.gb) + ' GB · ' + faNum(order.devices) + ' کاربر همزمان · ' + esc(order.location) + ' · <span class="ltr">' + esc(order.protocol) + '</span></div>' +
+    '<div class="co-specs">آیدی سفارش: <span class="ltr">' + esc(order.user_contact) + '</span></div>' +
+    '<div class="co-total"><span>مبلغ قابل پرداخت</span><span class="num">' + faNum(order.price_toman) + ' <small>تومان</small></span></div>' +
+  '</div>';
+  if (isCard) {
+    html += '<div class="pay-note">' +
+      '<div class="pay-note-head"><span>مبلغ را کارت‌به‌کارت کن</span><button type="button" class="btn btn-sm" data-action="copy" data-copy="' + esc(cardNum) + '">' + ICON.copy + ' کپی کارت</button></div>' +
+      '<div class="card-num">' + esc(cardNum) + '</div>' +
+      '<div class="hint">به نام ' + esc(cardHolder) + ' — کد پیگیری را با رسید پرداخت در ربات تلگرام <strong class="ltr">' + esc(bot) + '</strong> بفرست.</div>' +
+    '</div>';
+  } else {
+    html += '<div class="pay-note pay-note-blue">' +
+      '<div>در ربات تلگرام <strong class="ltr">' + esc(bot) + '</strong> دستور <span class="code-inline">/start</span> را بزن و کد پیگیری <strong class="ltr num">' + esc(order.tracking_code) + '</strong> را ارسال کن تا ربات رسید را برای مدیر بفرستد.</div>' +
+    '</div>';
+  }
+  html += '<div class="success-actions">' +
+    (payUrl ? '<a class="btn btn-ink btn-block btn-xl" href="' + esc(payUrl) + '" target="_blank" rel="noopener" data-action="open-bot" data-url="' + esc(payUrl) + '">' + ICON.bag + ' باز کردن ربات و ارسال رسید پرداخت</a>' : '') +
+    (payUrl ? '<div class="hint center">یا در تلگرام به <strong class="ltr">' + esc(bot) + '</strong> پیام بده: <span class="code-inline">/start pay_' + esc(order.tracking_code) + '</span></div>' : '') +
+    '<button type="button" class="btn btn-lime btn-block" data-action="go-lookup" data-query="' + esc(order.tracking_code) + '">' + ICON.search + ' پیگیری این سفارش</button>' +
+    '<button type="button" class="btn btn-block" data-action="new-order">ثبت سفارش جدید</button>' +
+  '</div>';
+  return html;
+}
+
+/* ------------------------------------------------------------------------
+   Store — actions
+   ------------------------------------------------------------------------ */
+function scrollToEl(sel){
+  var el = $(sel);
+  if (!el) return;
+  try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e){ el.scrollIntoView(); }
+}
+function scrollToCheckout(){
+  if (window.innerWidth < 960) scrollToEl('#checkout');
+}
+
+function selectPlan(planId){
+  var plan = findPlan(planId);
+  if (!plan) { toast('این پلن پیدا نشد.', 'error'); return; }
+  state.selection = { mode: 'preset', planId: Number(plan.id) };
+  state.lastOrder = null; state.orderError = '';
+  renderPresets(); renderBuilderSummary(); renderCheckout();
+  var note = $('#builder-mode-note');
+  if (note) note.innerHTML = '<span class="chip chip-muted">حالت: پلن آماده انتخاب شده</span><span class="muted">با تغییر هر گزینه به ساخت پلن سفارشی برمی‌گردی.</span>';
+  toast('پلن «' + plan.name + '» انتخاب شد.');
+  scrollToCheckout();
+}
+
+function setBuilderValue(field, value){
+  state.selection = { mode: 'custom', planId: null };
+  state.builder[field] = value;
+  state.lastOrder = null; state.orderError = '';
+  renderPresets(); renderBuilderControls(); renderBuilderSummary(); renderCheckout();
+}
+
+function onBuilderSlider(field, raw){
+  var v = Number(raw);
+  if (!isFinite(v)) return;
+  var wasPreset = state.selection.mode === 'preset';
+  state.selection = { mode: 'custom', planId: null };
+  state.builder[field] = field === 'days' ? clamp(Math.round(v), 7, 365) : clamp(Math.round(v), 10, 500);
+  state.lastOrder = null; state.orderError = '';
+  if (wasPreset) {
+    renderPresets();
+    var note = $('#builder-mode-note');
+    if (note) note.innerHTML = '<span class="chip chip-lime">حالت: ساخت پلن سفارشی</span><span class="muted">با تغییر هر گزینه به ساخت پلن سفارشی برمی‌گردی.</span>';
+  }
+  var val = state.builder[field];
+  var disp = document.getElementById(field + '-display');
+  if (disp) disp.innerHTML = faNum(val) + ' <small>' + (field === 'days' ? 'روز' : 'GB') + '</small>';
+  $$('[data-action="chip-' + field + '"]').forEach(function(btn){
+    btn.classList.toggle('active', Number(btn.dataset.value) === val);
+  });
+  var range = document.getElementById(field + '-range');
+  if (range && Number(range.value) !== val) range.value = val;
+  renderBuilderSummary();
+  renderCheckout();
+}
+
+function applyCoupon(){
+  var code = String(state.couponInput || '').trim().toUpperCase();
+  if (!code) {
+    state.coupon = ''; state.couponMsg = ''; renderBuilderControls(); renderBuilderSummary(); renderCheckout();
+    return;
+  }
+  var c = findCoupon(code);
+  if (!c) {
+    state.coupon = ''; state.couponMsg = 'کد تخفیف وارد شده معتبر نیست.'; state.lastOrder = null;
+    renderBuilderControls(); renderBuilderSummary(); renderCheckout();
+    return;
+  }
+  state.coupon = c.code; state.couponMsg = ''; state.couponInput = c.code; state.lastOrder = null;
+  renderBuilderControls(); renderBuilderSummary(); renderCheckout();
+  toast('کد تخفیف ' + c.code + ' اعمال شد: ' + faNum(c.percent) + '٪ تخفیف');
+}
+
+function removeCoupon(){
+  state.coupon = ''; state.couponInput = ''; state.couponMsg = ''; state.lastOrder = null;
+  renderBuilderControls(); renderBuilderSummary(); renderCheckout();
+  toast('کد تخفیف حذف شد.');
+}
+
+function submitOrder(){
+  if (state.submitting) return;
+  var contact = String(state.checkout.contact || '').trim();
+  if (!contact && tg.user && tg.user.username) contact = tgUsername(tg.user);
+  var tgIdentity = !!(tg.available && tg.user);
+  if (contact.length < 3) {
+    state.orderError = tgIdentity
+      ? 'لطفاً شماره تماس خود را وارد کن تا اشتراک به حسابت وصل شود.'
+      : 'لطفاً آیدی تلگرام (@username) یا شماره تماس را وارد کن.';
+    renderCheckout();
+    return;
+  }
+  var p = priceInfo(), spec = p.spec;
+  var body = {
+    user_contact: contact,
+    payment_method: state.checkout.payment,
+    coupon: p.coupon ? p.coupon.code : ''
+  };
+  if (tg.user) {
+    body.telegram_id = String(tg.user.id);
+    body.telegram_username = tg.user.username || '';
+    body.telegram_first_name = tg.user.first_name || '';
+  }
+  if (spec.mode === 'preset') {
+    body.plan_id = spec.planId;
+  } else {
+    body.days = spec.days; body.gb = spec.gb; body.devices = spec.devices;
+    body.location = spec.location; body.protocol = spec.protocol;
+  }
+  state.submitting = true; state.orderError = '';
+  renderCheckout();
+  api('/api/order', { method: 'POST', body: JSON.stringify(body) }).then(function(resp){
+    state.lastOrder = resp.order;
+    state.lastPayment = resp.payment || null;
+    state.submitting = false;
+    lsSet('vpn_last_tracking', resp.order.tracking_code);
+    state.checkout.contact = tg.user ? tgUsername(tg.user) : '';
+    toast('سفارش ثبت شد ✓ کد پیگیری: ' + resp.order.tracking_code);
+    renderCheckout();
+    refreshLoad();
+  }).catch(function(err){
+    state.submitting = false;
+    state.orderError = err.message || 'ثبت سفارش ناموفق بود. دوباره تلاش کن.';
+    renderCheckout();
+  });
+}
+
+/* ------------------------------------------------------------------------
+   Mine (lookup) — skeleton & renderers
+   ------------------------------------------------------------------------ */
+function mineSkeleton(){
+  return '' +
+  '<section class="mine-hero brutal">' +
+    '<span class="kicker">// پیگیری و اشتراک من</span>' +
+    '<h1>اشتراکت را پیدا کن.</h1>' +
+    '<p>با کد پیگیری، آیدی تلگرام یا شماره موبایل جستجو کن؛ حجم و روز باقی‌مانده، لینک اشتراک و تمدید یک‌کلیک اینجاست.</p>' +
+  '</section>' +
+  '<div class="lookup-box brutal">' +
+    '<label for="lookup-input">کد پیگیری یا آیدی تلگرام / شماره تماس</label>' +
+    '<div class="lookup-row">' +
+      '<input id="lookup-input" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="مثلاً VPN-9XK4M2 یا @sara_mhm یا 09123456789" value="">' +
+      '<button type="button" class="btn btn-lime" data-action="lookup-submit">' + ICON.search + ' جستجو</button>' +
+    '</div>' +
+    '<div id="last-tracking-wrap"></div>' +
+    '<div class="lookup-samples"><span class="muted">نمونه‌های آماده:</span>' +
+      '<button type="button" class="link-chip" data-action="lookup-fill" data-q="VPN-9XK4M2">VPN-9XK4M2</button>' +
+      '<button type="button" class="link-chip" data-action="lookup-fill" data-q="@sara_mhm">@sara_mhm</button>' +
+      '<button type="button" class="link-chip" data-action="lookup-fill" data-q="VPN-5HJ2NP">VPN-5HJ2NP</button>' +
+      '<button type="button" class="link-chip" data-action="lookup-fill" data-q="09123456789">09123456789</button>' +
+    '</div>' +
+  '</div>' +
+  '<div id="lookup-result"></div>';
+}
+
+function renderMine(){
+  var root = $('#tab-mine');
+  if (!root) return;
+  if (!root.dataset.rendered || !$('#lookup-result', root)) {
+    root.innerHTML = mineSkeleton();
+    root.dataset.rendered = '1';
+  }
+  var inp = $('#lookup-input', root);
+  if (inp && document.activeElement !== inp) inp.value = state.lookupInput;
+  var lastWrap = $('#last-tracking-wrap', root);
+  if (lastWrap) {
+    var last = lsGet('vpn_last_tracking');
+    var tq = tgLookupQuery(tg.user);
+    var chips = '';
+    if (tq) {
+      chips += '<button type="button" class="link-chip" data-action="lookup-fill" data-q="' + esc(tq) + '">' + ICON.user + ' اشتراک‌های من (' + esc(tq) + ')</button>';
+    }
+    if (last) {
+      chips += '<button type="button" class="link-chip" data-action="lookup-fill" data-q="' + esc(last) + '">آخرین کد پیگیری: ' + esc(last) + '</button>';
+    }
+    lastWrap.innerHTML = chips ? ('<div class="chip-row">' + chips + '</div>' + (tg.user ? '<div class="hint">با حساب تلگرامت وارد شده‌ای؛ سفارش‌های همین حساب خودکار نمایش داده می‌شوند.</div>' : '')) : '';
+  }
+  renderLookupResult();
+}
+
+function renderLookupResult(){
+  var box = $('#lookup-result');
+  if (!box) return;
+  var L = state.lookup;
+  if (L.loading) {
+    box.innerHTML = '<div class="loading-box"><span class="spinner" aria-hidden="true"></span> در حال جستجو…</div>';
+    return;
+  }
+  if (L.error) {
+    box.innerHTML = '<div class="error-box" role="alert"><strong>جستجو ناموفق بود</strong><span>' + esc(L.error) + '</span></div>';
+    return;
+  }
+  if (!L.searched || !L.result) {
+    box.innerHTML = '<div class="empty-box">کد پیگیری یا آیدی خود را بالا وارد کن و «جستجو» را بزن.<br>اگر تازه سفارش داده‌ای، کد پیگیری در بخش فروشگاه نمایش داده شده است.</div>';
+    return;
+  }
+  var res = L.result;
+  var html = '';
+  if (res.user) {
+    var u = res.user;
+    var stCls = u.status === 'active' ? 'chip-lime' : (u.status === 'suspended' ? 'chip-coral' : 'chip-muted');
+    var stFa = u.status === 'active' ? 'حساب فعال' : (u.status === 'suspended' ? 'معلق شده' : 'منقضی');
+    html += '<div class="user-bar brutal-sm">' +
+      '<div class="user-id"><span class="avatar-mark">' + ICON.user + '</span><div><strong class="ltr">' + esc(u.contact) + '</strong><div class="muted small">عضویت: ' + faDate(u.created_at) + ' • ' + faNum(res.orders.length) + ' سفارش</div></div></div>' +
+      '<span class="chip ' + stCls + '">' + stFa + '</span>' +
+    '</div>';
+  }
+  if (res.message) {
+    html += '<div class="msg msg-info">' + esc(res.message) + '</div>';
+  }
+  if (state.renewResult) {
+    var r = state.renewResult, s = settings();
+    html += '<div class="renew-banner brutal-lime">' +
+      '<div class="renew-head">' + ICON.check + ' سفارش تمدید ثبت شد — کد پیگیری جدید: <span class="code">' + esc(r.tracking_code) + '</span></div>' +
+      '<div>مبلغ <strong class="num">' + faNum(r.price_toman) + ' تومان</strong> را به کارت <strong class="num ltr" style="display:inline-block">' + esc(s.card_number) + '</strong> به نام ' + esc(s.card_holder) + ' واریز کن و کد پیگیری جدید را در ربات تلگرام بفرست.</div>' +
+      '<div class="renew-actions">' +
+        '<button type="button" class="btn btn-sm btn-ink" data-action="copy" data-copy="' + esc(r.tracking_code) + '">' + ICON.copy + ' کپی کد جدید</button>' +
+        '<button type="button" class="btn btn-sm" data-action="copy" data-copy="' + esc(s.card_number) + '">' + ICON.copy + ' کپی کارت</button>' +
+      '</div>' +
+    '</div>';
+  }
+  var orders = res.orders || [];
+  if (!orders.length) {
+    html += '<div class="empty-box">برای این آیدی هنوز سفارشی ثبت نشده است.</div>';
+  } else {
+    html += orders.map(lookupCard).join('');
+  }
+  box.innerHTML = html;
+}
+
+function renewalPrice(order){
+  var plan = order.plan_id ? findPlan(order.plan_id) : null;
+  if (plan && Number(plan.days) === Number(order.days) && Number(plan.gb) === Number(order.gb) && Number(plan.devices) === Number(order.devices) && plan.location === order.location && plan.protocol === order.protocol) {
+    return Number(plan.price_toman);
+  }
+  var s = settings();
+  return Number(order.days) * Number(s.price_per_day) + Number(order.gb) * Number(s.price_per_gb) + Math.max(0, Number(order.devices) - 1) * Number(s.device_fee);
+}
+
+function lookupCard(o){
+  var st = o.effective_status || o.status;
+  var map = {
+    pending: ['در انتظار تایید', 'chip-yellow'],
+    approved: ['فعال', 'chip-lime'],
+    rejected: ['رد شده', 'chip-coral'],
+    expired: ['منقضی شده', 'chip-muted']
+  };
+  var pair = map[st] || ['—', 'chip-muted'];
+  var stLabel = pair[0], stCls = pair[1];
+  var sourceLabel = o.source === 'telegram' ? 'تلگرام' : 'وب‌سایت';
+  var s = settings();
+  var body = '';
+
+  if (st === 'approved') {
+    var gbPct = Math.max(0, Math.min(100, (Number(o.remaining_gb) / Math.max(1, Number(o.gb))) * 100));
+    var dayPct = Math.max(0, Math.min(100, (Number(o.remaining_days) / Math.max(1, Number(o.days))) * 100));
+    body += (o.is_suspended ? '<div class="msg msg-error">حساب شما توسط مدیر معلق شده است. برای فعال‌سازی با پشتیبانی تماس بگیر.</div>' : '');
+    body += '<div class="quota-grid">' +
+      '<div class="quota">' +
+        '<div class="quota-head"><span>حجم باقی‌مانده</span><strong class="num">' + faNum(o.remaining_gb) + ' <small>از ' + faNum(o.gb) + ' GB</small></strong></div>' +
+        '<div class="bar" role="progressbar" aria-label="حجم باقی‌مانده" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(gbPct) + '"><i class="bar-lime" style="width:' + gbPct.toFixed(1) + '%"></i></div>' +
+        '<div class="quota-foot">مصرف‌شده: <span class="num">' + faNum(o.used_gb) + ' GB</span></div>' +
+      '</div>' +
+      '<div class="quota">' +
+        '<div class="quota-head"><span>روز باقی‌مانده</span><strong class="num">' + faNum(o.remaining_days) + ' <small>از ' + faNum(o.days) + ' روز</small></strong></div>' +
+        '<div class="bar" role="progressbar" aria-label="روز باقی‌مانده" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(dayPct) + '"><i class="bar-blue" style="width:' + dayPct.toFixed(1) + '%"></i></div>' +
+        '<div class="quota-foot">انقضا: <span class="num">' + faDate(o.expires_at) + '</span></div>' +
+      '</div>' +
+    '</div>';
+    body += '<div class="links">' +
+      '<div class="link-row"><div class="link-label">لینک اشتراک (Sub)</div><div class="link-box"><code>' + esc(o.sub_link) + '</code><button type="button" class="btn btn-sm btn-ink" data-action="copy" data-copy="' + esc(o.sub_link) + '">' + ICON.copy + ' کپی</button></div></div>' +
+      '<div class="link-row"><div class="link-label">لینک VLESS</div><div class="link-box"><code>' + esc(o.vless_link) + '</code><button type="button" class="btn btn-sm btn-ink" data-action="copy" data-copy="' + esc(o.vless_link) + '">' + ICON.copy + ' کپی</button></div></div>' +
+    '</div>';
+    body += '<div class="hint">لینک را در Hiddify، v2rayNG یا Streisand وارد کن.</div>';
+  } else if (st === 'pending') {
+    body += '<div class="msg msg-info">این سفارش در انتظار تایید پرداخت است. مبلغ <strong class="num">' + faNum(o.price_toman) + ' تومان</strong> را کارت‌به‌کارت کن و کد پیگیری را با رسید در ربات تلگرام بفرست.</div>';
+    body += '<div class="pay-note">' +
+      '<div class="pay-note-head"><span>کارت مقصد</span><button type="button" class="btn btn-sm" data-action="copy" data-copy="' + esc(s.card_number) + '">' + ICON.copy + ' کپی کارت</button></div>' +
+      '<div class="card-num">' + esc(s.card_number) + '</div>' +
+      '<div class="hint">به نام ' + esc(s.card_holder) + '</div>' +
+    '</div>';
+  } else if (st === 'rejected') {
+    body += '<div class="msg msg-error">این سفارش رد شده است. اگر مبلغی پرداخت کرده‌ای با پشتیبانی تماس بگیر یا دوباره سفارش ثبت کن.</div>';
+  } else if (st === 'expired') {
+    body += '<div class="msg msg-error">اشتراک منقضی شده است. برای ادامه با یک کلیک تمدید کن.</div>';
+  }
+
+  var canRenew = st !== 'pending';
+  var html = '<article class="sub-card brutal">' +
+    '<div class="sub-head">' +
+      '<div class="sub-code-wrap"><span class="sub-code">' + esc(o.tracking_code) + '</span><button type="button" class="btn btn-sm" data-action="copy" data-copy="' + esc(o.tracking_code) + '" aria-label="کپی کد پیگیری">' + ICON.copy + '</button></div>' +
+      '<div class="chip-row tight"><span class="chip ' + stCls + '">' + stLabel + '</span><span class="chip chip-muted">' + sourceLabel + '</span>' + (o.coupon_code ? '<span class="chip chip-blue">' + esc(o.coupon_code) + '</span>' : '') + '</div>' +
+    '</div>' +
+    '<div class="sub-body">' +
+      '<div class="sub-plan"><strong>' + esc(o.plan_name) + '</strong><span class="muted">' + faNum(o.days) + ' روز · ' + faNum(o.gb) + ' GB · ' + faNum(o.devices) + ' کاربر همزمان · ' + esc(o.location) + ' · <span class="ltr">' + esc(o.protocol) + '</span></span></div>' +
+      body +
+      '<div class="sub-foot">' +
+        '<span class="muted small">ثبت: ' + faDateTime(o.created_at) + ' • ' + faNum(o.price_toman) + ' تومان</span>' +
+        (canRenew ? '<button type="button" class="btn btn-lime btn-sm" data-action="renew" data-id="' + Number(o.id) + '"' + (state.renewingId === Number(o.id) ? ' disabled' : '') + '>' + ICON.refresh + ' ' + (state.renewingId === Number(o.id) ? 'در حال ثبت تمدید...' : 'تمدید یک‌کلیک — ' + faNum(renewalPrice(o)) + ' تومان') + '</button>' : '') +
+      '</div>' +
+    '</div>' +
+  '</article>';
+  return html;
+}
+
+function doLookup(q, opts){
+  opts = opts || {};
+  var query = String(q === undefined ? state.lookupInput : q || '').trim();
+  state.lookupInput = query;
+  ssSet('vpn_lookup_input', query);
+  var inp = $('#lookup-input');
+  if (inp && inp.value !== query) inp.value = query;
+  if (!opts.keepRenew) state.renewResult = null;
+  if (!query) {
+    state.lookup = { loading: false, result: null, error: 'کد پیگیری یا آیدی را وارد کن.', searched: true };
+    renderLookupResult();
+    return Promise.resolve();
+  }
+  state.lookup = { loading: true, result: null, error: '', searched: true };
+  renderLookupResult();
+  return api('/api/lookup?q=' + encodeURIComponent(query)).then(function(data){
+    state.lookup = { loading: false, result: data, error: '', searched: true };
+    renderLookupResult();
+  }).catch(function(err){
+    state.lookup = { loading: false, result: null, error: err.message || 'جستجو ناموفق بود.', searched: true };
+    renderLookupResult();
+  });
+}
+
+function renewOrder(orderId){
+  if (state.renewingId) return;
+  var res = state.lookup.result;
+  if (!res || !res.orders) return;
+  var order = null;
+  for (var i = 0; i < res.orders.length; i++) { if (Number(res.orders[i].id) === Number(orderId)) { order = res.orders[i]; break; } }
+  if (!order) return;
+  var body = { user_contact: order.user_contact, payment_method: 'card', coupon: '' };
+  var plan = order.plan_id ? findPlan(order.plan_id) : null;
+  if (plan && Number(plan.days) === Number(order.days) && Number(plan.gb) === Number(order.gb) && Number(plan.devices) === Number(order.devices) && plan.location === order.location && plan.protocol === order.protocol) {
+    body.plan_id = Number(plan.id);
+  } else {
+    body.days = Number(order.days); body.gb = Number(order.gb); body.devices = Number(order.devices);
+    body.location = order.location; body.protocol = order.protocol;
+  }
+  state.renewingId = Number(order.id);
+  renderLookupResult();
+  if (tg.user) { body.telegram_id = String(tg.user.id); }
+  api('/api/order', { method: 'POST', body: JSON.stringify(body) }).then(function(resp){
+    state.renewingId = null;
+    state.renewResult = resp.order;
+    toast('تمدید ثبت شد ✓ کد پیگیری جدید: ' + resp.order.tracking_code);
+    var q = state.lookupInput || resp.order.user_contact;
+    refreshLoad();
+    return doLookup(q, { keepRenew: true });
+  }).catch(function(err){
+    state.renewingId = null;
+    toast(err.message || 'ثبت تمدید ناموفق بود.', 'error');
+    renderLookupResult();
+  });
+}
+
+/* ------------------------------------------------------------------------
+   Admin — login, dashboard, sections
+   ------------------------------------------------------------------------ */
+function loadingBox(text){
+  return '<div class="loading-box"><span class="spinner" aria-hidden="true"></span> ' + esc(text) + '</div>';
+}
+function errorBox(text, actionAttr){
+  return '<div class="error-box" role="alert"><strong>' + esc(text) + '</strong>' + (actionAttr ? '<button type="button" class="btn btn-sm" ' + actionAttr + '>تلاش دوباره</button>' : '') + '</div>';
+}
+function emptyBox(text){
+  return '<div class="empty-box">' + esc(text) + '</div>';
+}
+
+function adminLoginHtml(){
+  var busy = state.adminBusy === 'login';
+  return '<div class="admin-login-wrap"><div class="admin-login brutal">' +
+    '<div class="lock-badge" aria-hidden="true">' + ICON.lock + '</div>' +
+    '<h1>ورود به پنل مدیریت</h1>' +
+    '<p class="muted">مدیریت سفارش‌های در انتظار، کاربران، کدهای تخفیف و تنظیمات قیمت و ربات تلگرام.</p>' +
+    '<div class="field"><label for="admin-pin-input">پین مدیر</label>' +
+      '<input id="admin-pin-input" class="input ltr num" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••" value="' + esc(state.adminPinInput) + '">' +
+    '</div>' +
+    (state.adminLoginError ? '<div class="msg msg-error" role="alert">' + esc(state.adminLoginError) + '</div>' : '') +
+    '<button type="button" class="btn btn-lime btn-block btn-xl" data-action="admin-login"' + (busy ? ' disabled' : '') + '>' + ICON.lock + ' ' + (busy ? 'در حال ورود...' : 'ورود به پنل') + '</button>' +
+    (tg.user ? '<div class="tg-note">' + ICON.user + ' حساب تلگرام: <strong>' + esc(tgDisplayName(tg.user)) + '</strong> • <span class="ltr num">' + esc(String(tg.user.id)) + '</span><br>اگر این آیدی به‌عنوان مدیر ثبت شده باشد (ADMIN_TELEGRAM_ID یا تنظیمات)، بدون پین وارد پنل می‌شوی.</div>' +
+      '<button type="button" class="btn btn-blue btn-block" data-action="admin-tg-login"' + (busy || state.tgBusy ? ' disabled' : '') + '>' + ICON.shield + ' ' + (state.tgBusy ? 'در حال بررسی حساب تلگرام...' : 'ورود خودکار با حساب تلگرام') + '</button>' : '') +
+    '<div class="demo-hint">' +
+      '<span class="demo-hint-title">حالت دمو برای تست</span>' +
+      '<div>پین پیش‌فرض مدیر: <strong class="num ltr">1234</strong> — همین الان وارد شو و پنل را تست کن.</div>' +
+      '<button type="button" class="btn btn-sm btn-yellow" data-action="admin-fill-demo"' + (busy ? ' disabled' : '') + '>ورود سریع با پین دمو (۱۲۳۴)</button>' +
+    '</div>' +
+  '</div></div>';
+}
+
+function renderAdmin(){
+  var root = $('#tab-admin');
+  if (!root) return;
+  if (!root.dataset.rendered || !$('#admin-root', root)) {
+    root.innerHTML = '<div id="admin-root"></div>';
+    root.dataset.rendered = '1';
+  }
+  var box = $('#admin-root', root);
+  if (!box) return;
+  if (!state.adminPin && !state.tgAdmin) { box.innerHTML = adminLoginHtml(); return; }
+  if (!state.admin) {
+    box.innerHTML = state.adminError && !state.adminLoading
+      ? errorBox(state.adminError, 'data-action="admin-retry"')
+      : loadingBox('در حال بارگذاری پنل مدیریت…');
+    return;
+  }
+  box.innerHTML = adminDashboardHtml();
+}
+
+function adminDashboardHtml(){
+  var adm = state.admin;
+  var st = adm.stats;
+  var html = '';
+  html += '<div class="admin-top brutal-black">' +
+    '<div><span class="kicker">// ADMIN LEDGER</span><h1>پنل مدیریت VPN بروتال</h1></div>' +
+    '<div class="admin-top-actions">' +
+      (state.tgAdmin ? '<span class="chip chip-blue">مدیر تلگرام</span>' : '') +
+      '<span class="chip ' + (adm.settings.bot_token ? 'chip-lime' : 'chip-muted') + '">' + (adm.settings.bot_token ? 'ربات: توکن ثبت‌شده' : 'ربات: توکن تنظیم نشده') + '</span>' +
+      '<button type="button" class="btn btn-sm" data-action="admin-logout">خروج مدیر</button>' +
+    '</div>' +
+  '</div>';
+
+  var cards = [
+    { cls: 'big-dark', l: 'درآمد تاییدشده', v: faNum(st.revenue_total) + ' <small>تومان</small>' },
+    { cls: 'yellow', l: 'در انتظار تایید', v: faNum(st.revenue_pending) + ' <small>تومان</small>' },
+    { cls: 'lime', l: 'اشتراک‌های فعال', v: faNum(st.active_subscriptions) + ' <small>از ' + faNum(st.orders_approved) + ' تایید</small>' },
+    { cls: '', l: 'کاربران فعال', v: faNum(st.active_users) + ' <small>از ' + faNum(st.users_total) + '</small>' },
+    { cls: st.orders_pending ? 'coral' : '', l: 'سفارش‌های در انتظار', v: faNum(st.orders_pending) + ' <small>سفارش</small>' },
+    { cls: 'blue', l: 'ترافیک فروخته‌شده', v: faNum(st.traffic_sold_gb) + ' <small>GB</small>' }
+  ];
+  html += '<div class="admin-stats">' + cards.map(function(c){
+    return '<div class="a-stat ' + c.cls + '"><span class="a-label">' + c.l + '</span><span class="a-val">' + c.v + '</span></div>';
+  }).join('') + '</div>';
+
+  var totalCh = Math.max(1, Number(st.web_orders) + Number(st.telegram_orders));
+  var webPct = Math.round(Number(st.web_orders) * 100 / totalCh);
+  var tgPct = 100 - webPct;
+  if (webPct + tgPct !== 100) tgPct = 100 - webPct;
+  html += '<div class="split-card brutal">' +
+    '<div class="split-head"><strong>سهم کانال‌های فروش (وب در برابر تلگرام)</strong><span class="muted small">نرخ تایید: ' + faNum(st.approval_rate) + '٪ • میانگین سفارش تاییدشده: ' + faNum(st.avg_order_value) + ' تومان</span></div>' +
+    '<div class="split-bar" role="img" aria-label="سفارش‌های وب ' + webPct + ' درصد، سفارش‌های تلگرام ' + tgPct + ' درصد">' +
+      '<i class="split-web" style="width:' + webPct + '%"></i><i class="split-tg" style="width:' + tgPct + '%"></i>' +
+    '</div>' +
+    '<div class="split-legend">' +
+      '<span><i class="dot dot-blue"></i> وب‌سایت: <strong class="num">' + faNum(st.web_orders) + '</strong> سفارش (' + faNum(webPct) + '٪) — تاییدشده ' + faNum(st.web_approved) + '</span>' +
+      '<span><i class="dot dot-coral"></i> ربات تلگرام: <strong class="num">' + faNum(st.telegram_orders) + '</strong> سفارش (' + faNum(tgPct) + '٪) — تاییدشده ' + faNum(st.telegram_approved) + '</span>' +
+    '</div>' +
+  '</div>';
+
+  var tabs = [
+    { id: 'orders', label: 'سفارش‌ها', badge: st.orders_pending ? faNum(st.orders_pending) : '' },
+    { id: 'users', label: 'کاربران', badge: faNum(st.users_total) },
+    { id: 'coupons', label: 'کدهای تخفیف', badge: faNum((adm.coupons || []).length) },
+    { id: 'settings', label: 'تنظیمات', badge: '' }
+  ];
+  html += '<div class="admin-subtabs" role="tablist" aria-label="بخش‌های پنل مدیریت">' + tabs.map(function(t){
+    var active = state.adminTab === t.id;
+    return '<button type="button" class="subtab-btn' + (active ? ' active' : '') + '" role="tab" aria-selected="' + active + '" data-action="admin-subtab" data-subtab="' + t.id + '">' + t.label + (t.badge ? ' <span class="subtab-count">' + t.badge + '</span>' : '') + '</button>';
+  }).join('') + '</div>';
+
+  html += '<div id="admin-subcontent">' + adminSubcontentHtml() + '</div>';
+  return html;
+}
+
+function adminSubcontentHtml(){
+  if (state.adminTab === 'users') return adminUsersHtml();
+  if (state.adminTab === 'coupons') return adminCouponsHtml();
+  if (state.adminTab === 'settings') return adminSettingsHtml();
+  return adminOrdersHtml();
+}
+
+function statusPair(o){
+  if (o.status === 'approved') {
+    if (o.expired) return ['منقضی شده', 'chip-muted'];
+    return ['فعال', 'chip-lime'];
+  }
+  if (o.status === 'rejected') return ['رد شده', 'chip-coral'];
+  return ['در انتظار تایید', 'chip-yellow'];
+}
+
+function adminOrdersHtml(){
+  var orders = state.admin.orders || [];
+  var pending = orders.filter(function(o){ return o.status === 'pending'; });
+  var html = '';
+
+  html += '<section>' +
+    '<div class="block-title">سفارش‌های در انتظار تایید <span class="chip ' + (pending.length ? 'chip-yellow' : 'chip-lime') + '">' + faNum(pending.length) + ' سفارش</span></div>';
+  if (!pending.length) {
+    html += emptyBox('هیچ سفارش در انتظاری نیست. همه سفارش‌ها بررسی شده‌اند ✓');
+  } else {
+    html += '<div class="pending-list">' + pending.map(pendingCardHtml).join('') + '</div>';
+  }
+  html += '</section>';
+
+  var counts = {
+    all: orders.length,
+    pending: pending.length,
+    approved: orders.filter(function(o){ return o.status === 'approved'; }).length,
+    rejected: orders.filter(function(o){ return o.status === 'rejected'; }).length
+  };
+  var filter = state.orderFilter;
+  if (counts[filter] === undefined && filter !== 'all') filter = 'all';
+  var filtered = filter === 'all' ? orders : orders.filter(function(o){ return o.status === filter; });
+  var filters = [
+    ['all', 'همه'], ['pending', 'در انتظار'], ['approved', 'تاییدشده'], ['rejected', 'ردشده']
+  ];
+  html += '<section>' +
+    '<div class="block-title">همه سفارش‌ها</div>' +
+    '<div class="filter-row">' + filters.map(function(f){
+      return '<button type="button" class="chip-btn' + (filter === f[0] ? ' active' : '') + '" data-action="admin-order-filter" data-filter="' + f[0] + '">' + f[1] + ' (' + faNum(counts[f[0]]) + ')</button>';
+    }).join('') + '</div>';
+  if (!filtered.length) {
+    html += emptyBox('سفارشی در این فیلتر وجود ندارد.');
+  } else {
+    html += '<div class="order-list">' + filtered.map(adminOrderRowHtml).join('') + '</div>';
+  }
+  html += '</section>';
+  return html;
+}
+
+function pendingCardHtml(o){
+  var busy = state.adminBusy === 'order-' + o.id;
+  return '<article class="pending-card brutal">' +
+    '<div class="pending-top">' +
+      '<div class="sub-code-wrap"><span class="sub-code">' + esc(o.tracking_code) + '</span><button type="button" class="btn btn-sm" data-action="copy" data-copy="' + esc(o.tracking_code) + '" aria-label="کپی کد پیگیری">' + ICON.copy + '</button></div>' +
+      '<div class="chip-row tight"><span class="chip ' + (o.source === 'telegram' ? 'chip-coral' : 'chip-blue') + '">' + (o.source === 'telegram' ? 'ربات تلگرام' : 'وب‌سایت') + '</span><span class="chip chip-yellow">در انتظار تایید</span></div>' +
+    '</div>' +
+    '<div class="pending-meta">' +
+      '<div><span class="label">مشتری</span><strong class="ltr">' + esc(o.user_contact) + '</strong></div>' +
+      '<div><span class="label">پلن</span><strong>' + esc(o.plan_name) + '</strong> <span class="muted">' + faNum(o.days) + ' روز · ' + faNum(o.gb) + ' GB · ' + faNum(o.devices) + ' کاربر · ' + esc(o.location) + ' · <span class="ltr">' + esc(o.protocol) + '</span></span></div>' +
+      '<div><span class="label">مبلغ</span><strong class="num">' + faNum(o.price_toman) + ' تومان</strong>' + (o.coupon_code ? ' <span class="chip chip-blue">' + esc(o.coupon_code) + '</span>' : '') + '</div>' +
+      '<div><span class="label">ثبت</span><span>' + faDateTime(o.created_at) + '</span></div>' +
+    '</div>' +
+    '<div class="pending-actions">' +
+      '<button type="button" class="btn btn-lime" data-action="admin-approve" data-id="' + Number(o.id) + '"' + (busy ? ' disabled' : '') + '>' + ICON.check + ' ' + (busy ? 'در حال صدور...' : 'تایید و صدور اشتراک') + '</button>' +
+      '<button type="button" class="btn btn-coral" data-action="admin-reject" data-id="' + Number(o.id) + '"' + (busy ? ' disabled' : '') + '>' + ICON.x + ' رد سفارش</button>' +
+    '</div>' +
+  '</article>';
+}
+
+function adminOrderRowHtml(o){
+  var busy = state.adminBusy === 'order-' + o.id;
+  var sp = statusPair(o);
+  var actions = '';
+  if (o.status === 'pending') {
+    actions = '<button type="button" class="btn btn-sm btn-lime" data-action="admin-approve" data-id="' + Number(o.id) + '"' + (busy ? ' disabled' : '') + '>' + ICON.check + ' تایید</button>' +
+      '<button type="button" class="btn btn-sm btn-coral" data-action="admin-reject" data-id="' + Number(o.id) + '"' + (busy ? ' disabled' : '') + '>' + ICON.x + ' رد</button>';
+  } else if (o.status === 'rejected') {
+    actions = '<button type="button" class="btn btn-sm btn-lime" data-action="admin-approve" data-id="' + Number(o.id) + '"' + (busy ? ' disabled' : '') + '>' + ICON.check + ' تایید دستی</button>';
+  }
+  var subRow = '';
+  if (o.status === 'approved' && o.sub_link) {
+    subRow = '<div class="order-sub"><code>' + esc(o.sub_link) + '</code><button type="button" class="btn btn-sm" data-action="copy" data-copy="' + esc(o.sub_link) + '">' + ICON.copy + ' کپی Sub</button></div>';
+  }
+  return '<div class="order-row">' +
+    '<div class="order-main">' +
+      '<div class="order-l1"><span class="chip ' + sp[1] + '">' + sp[0] + '</span><span class="sub-code">' + esc(o.tracking_code) + '</span><span class="chip chip-muted">' + (o.source === 'telegram' ? 'تلگرام' : 'وب') + '</span>' + (o.coupon_code ? '<span class="chip chip-blue">' + esc(o.coupon_code) + '</span>' : '') + '</div>' +
+      '<div class="order-l2"><strong class="ltr">' + esc(o.user_contact) + '</strong> — ' + esc(o.plan_name) + ' <span class="muted">(' + faNum(o.days) + ' روز · ' + faNum(o.gb) + ' GB · ' + faNum(o.devices) + ' کاربر · ' + esc(o.location) + ')</span></div>' +
+      '<div class="order-l3 muted">' + faDateTime(o.created_at) + ' • <span class="num">' + faNum(o.price_toman) + ' تومان</span>' + (o.status === 'approved' && o.expires_at ? ' • انقضا: ' + faDate(o.expires_at) + (o.expired ? ' (منقضی)' : ' (' + faNum(o.remaining_days) + ' روز باقی)') : '') + '</div>' +
+      subRow +
+    '</div>' +
+    (actions ? '<div class="order-actions">' + actions + '</div>' : '') +
+  '</div>';
+}
+
+function adminUsersHtml(){
+  var users = state.admin.users || [];
+  if (!users.length) return emptyBox('هنوز کاربری ثبت نشده است.');
+  var html = '<div class="block-title">مدیریت کاربران <span class="chip chip-muted">' + faNum(users.length) + ' کاربر</span></div>';
+  html += '<div class="user-grid">' + users.map(adminUserCardHtml).join('') + '</div>';
+  return html;
+}
+
+function adminUserCardHtml(u){
+  var busy = state.adminBusy === 'user-' + u.id;
+  var statusCls = u.status === 'active' ? 'chip-lime' : (u.status === 'suspended' ? 'chip-coral' : 'chip-muted');
+  var statusFa = u.status === 'active' ? 'فعال' : (u.status === 'suspended' ? 'معلق' : 'منقضی');
+  var sub = u.subscription;
+  var subHtml = '';
+  if (sub) {
+    if (sub.expired) {
+      subHtml = '<strong class="ltr">' + esc(sub.tracking_code) + '</strong> • <span class="chip chip-coral">منقضی</span> ' + esc(sub.plan_name);
+    } else {
+      subHtml = '<strong class="ltr">' + esc(sub.tracking_code) + '</strong> • ' + esc(sub.plan_name) + ' — <span class="num">' + faNum(sub.remaining_days) + '</span> روز و <span class="num">' + faNum(sub.remaining_gb) + '</span> گیگ باقی‌مانده • انقضا ' + faDate(sub.expires_at);
+    }
+  } else {
+    subHtml = 'بدون اشتراک تاییدشده';
+  }
+  var canExtend = !!sub;
+  return '<article class="user-card brutal-sm">' +
+    '<div class="user-top">' +
+      '<div class="user-id"><span class="avatar-mark">' + ICON.user + '</span><div><strong class="ltr">' + esc(u.contact) + '</strong><div class="muted small">عضویت: ' + faDate(u.created_at) + (u.telegram_id ? ' • TG ID: <span class="ltr num">' + esc(u.telegram_id) + '</span>' : '') + '</div></div></div>' +
+      '<span class="chip ' + statusCls + '">' + statusFa + '</span>' +
+    '</div>' +
+    '<div class="user-stats">' +
+      '<span>سفارش‌ها: <strong class="num">' + faNum(u.orders_count) + '</strong></span>' +
+      '<span>تاییدشده: <strong class="num">' + faNum(u.approved_count) + '</strong></span>' +
+      '<span>مجموع خرید: <strong class="num">' + faNum(u.total_spent) + '</strong> تومان</span>' +
+    '</div>' +
+    '<div class="user-sub">' + subHtml + '</div>' +
+    '<div class="user-actions">' +
+      '<button type="button" class="btn btn-sm btn-lime" data-action="admin-user-extend" data-id="' + Number(u.id) + '"' + (busy || !canExtend ? ' disabled' : '') + ' title="' + (canExtend ? 'افزودن ۳۰ روز به اشتراک' : 'اشتراک تاییدشده ندارد') + '">+۳۰ روز</button>' +
+      '<button type="button" class="btn btn-sm btn-yellow" data-action="admin-user-addgb" data-id="' + Number(u.id) + '"' + (busy || !canExtend ? ' disabled' : '') + ' title="' + (canExtend ? 'افزودن ۲۰ گیگ به اشتراک' : 'اشتراک تاییدشده ندارد') + '">+۲۰ گیگ</button>' +
+      '<button type="button" class="btn btn-sm' + (u.status === 'active' ? '' : ' btn-lime') + '" data-action="admin-user-toggle" data-id="' + Number(u.id) + '" data-status="' + (u.status === 'active' ? 'suspended' : 'active') + '"' + (busy ? ' disabled' : '') + '>' + (u.status === 'active' ? 'تعلیق' : 'فعال‌سازی') + '</button>' +
+      '<button type="button" class="btn btn-sm btn-coral" data-action="admin-user-delete" data-id="' + Number(u.id) + '"' + (busy ? ' disabled' : '') + '>حذف</button>' +
+    '</div>' +
+  '</article>';
+}
+
+function adminCouponsHtml(){
+  var cf = state.couponForm || { code: '', percent: '', msg: '', ok: false };
+  var list = state.admin.coupons || [];
+  var busy = state.adminBusy === 'coupon';
+  var html = '<div class="coupon-add brutal">' +
+    '<div class="section-mini-head"><strong>افزودن / ویرایش کد تخفیف</strong><span class="muted small">کد انگلیسی (۳ تا ۲۰ کاراکتر) و درصد بین ۱ تا ۹۰</span></div>' +
+    '<div class="coupon-form">' +
+      '<div class="field"><label for="coupon-code-input">کد تخفیف</label><input id="coupon-code-input" class="input ltr" type="text" placeholder="WELCOME20" autocomplete="off" spellcheck="false" maxlength="20" value="' + esc(cf.code) + '"></div>' +
+      '<div class="field"><label for="coupon-percent-input">درصد تخفیف</label><input id="coupon-percent-input" class="input ltr" type="number" inputmode="numeric" min="1" max="90" placeholder="20" value="' + esc(cf.percent) + '"></div>' +
+      '<button type="button" class="btn btn-lime" data-action="admin-coupon-save"' + (busy ? ' disabled' : '') + '>' + (busy ? 'در حال ذخیره...' : 'افزودن / ویرایش کد') + '</button>' +
+    '</div>' +
+    (cf.msg ? '<div class="msg ' + (cf.ok ? 'msg-ok' : 'msg-error') + '" style="margin-top:9px">' + esc(cf.msg) + '</div>' : '') +
+  '</div>';
+  html += '<div class="block-title">کدهای فعال <span class="chip chip-muted">' + faNum(list.length) + ' کد</span></div>';
+  if (!list.length) {
+    html += emptyBox('هنوز کد تخفیفی ثبت نشده است.');
+  } else {
+    html += '<div class="coupon-list">' + list.map(function(c){
+      return '<div class="coupon-item brutal-sm">' +
+        '<div class="coupon-item-main"><span class="coupon-code">' + esc(c.code) + '</span><span class="chip chip-lime">' + faNum(c.percent) + '٪ تخفیف</span><span class="muted small">استفاده در ' + faNum(c.used || 0) + ' سفارش</span></div>' +
+        '<button type="button" class="btn btn-sm btn-coral" data-action="admin-coupon-delete" data-code="' + esc(c.code) + '"' + (busy ? ' disabled' : '') + '>' + ICON.x + ' حذف</button>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+  return html;
+}
+
+function settingField(key, label, type, value, placeholder, opts){
+  opts = opts || {};
+  var attrs = ' id="setting-' + key + '" class="input' + (opts.ltr ? ' ltr' : '') + '" data-setting="' + key + '" type="' + type + '" autocomplete="off" spellcheck="false" placeholder="' + esc(placeholder || '') + '" value="' + esc(value == null ? '' : value) + '"';
+  if (opts.numeric) attrs += ' inputmode="numeric"';
+  if (opts.maxlength) attrs += ' maxlength="' + Number(opts.maxlength) + '"';
+  if (opts.min != null) attrs += ' min="' + Number(opts.min) + '"';
+  if (type === 'number') attrs += ' inputmode="numeric" step="1"';
+  return '<div class="field"><label for="setting-' + key + '">' + esc(label) + '</label><input' + attrs + '>' + (opts.hint ? '<div class="hint">' + esc(opts.hint) + '</div>' : '') + '</div>';
+}
+
+function pricePreviewHtml(d){
+  var ppd = Number(d.price_per_day) || 0;
+  var ppg = Number(d.price_per_gb) || 0;
+  var example = 30 * ppd + 50 * ppg;
+  return 'نمونه قیمت: پلن ۳۰ روزه با ۵۰ گیگ و ۱ کاربر = <strong class="num">' + faNum(example) + ' تومان</strong>';
+}
+
+function adminSettingsHtml(){
+  var d = state.settingsDraft || state.admin.settings || {};
+  var busy = state.adminBusy === 'settings';
+  var html = '<div class="settings-form">';
+  if (state.adminMsg) {
+    html += '<div class="msg ' + (state.adminMsg.type === 'error' ? 'msg-error' : 'msg-ok') + '" role="status">' + esc(state.adminMsg.text) + '</div>';
+  }
+  html += '<div class="settings-grid">';
+
+  html += '<fieldset class="settings-card"><legend>قیمت‌گذاری</legend>' +
+    settingField('price_per_day', 'قیمت هر روز (تومان)', 'number', d.price_per_day, '450', { min: 1 }) +
+    settingField('price_per_gb', 'قیمت هر گیگابایت (تومان)', 'number', d.price_per_gb, '1800', { min: 1 }) +
+    settingField('device_fee', 'هزینه هر دستگاه اضافه (تومان)', 'number', d.device_fee, '15000', { min: 0 }) +
+    '<div class="hint" id="settings-price-preview">' + pricePreviewHtml(d) + '</div>' +
+  '</fieldset>';
+
+  html += '<fieldset class="settings-card"><legend>پرداخت کارت‌به‌کارت</legend>' +
+    settingField('card_number', 'شماره کارت', 'text', d.card_number, '6219-8619-4821-7045', { ltr: true }) +
+    settingField('card_holder', 'نام صاحب کارت', 'text', d.card_holder, 'نام و نام خانوادگی') +
+  '</fieldset>';
+
+  html += '<fieldset class="settings-card"><legend>ربات تلگرام</legend>' +
+    settingField('bot_username', 'نام کاربری ربات', 'text', d.bot_username, '@VpnBrutalBot', { ltr: true }) +
+    '<div class="field"><label for="setting-bot_token">توکن ربات (از BotFather)</label>' +
+      '<div class="secret-row">' +
+        '<input id="setting-bot_token" class="input ltr" data-setting="bot_token" type="' + (state.showToken ? 'text' : 'password') + '" autocomplete="off" spellcheck="false" placeholder="123456:ABC-DEF..." value="' + esc(d.bot_token || '') + '">' +
+        '<button type="button" class="btn btn-sm" data-action="toggle-token">' + (state.showToken ? 'پنهان' : 'نمایش') + '</button>' +
+      '</div>' +
+      '<div class="hint">همین توکن را در فایل <span class="code-inline">.env</span> به‌عنوان <span class="code-inline">BOT_TOKEN</span> بگذار؛ ربات و سرور مینی‌اپ برای تایید <span class="code-inline">initData</span> تلگرام از همین توکن استفاده می‌کنند.</div>' +
+    '</div>' +
+    settingField('admin_telegram_id', 'آیدی عددی تلگرام مدیر (اختیاری)', 'text', d.admin_telegram_id, 'مثلاً 582910447', { ltr: true }) +
+    '<div class="hint">ربات در همین بسته (<span class="code-inline">bot.py</span>) است و مستقیم با همین دیتابیس <span class="code-inline">vpn_panel.db</span> کار می‌کند. مدیر می‌تواند از طریق <span class="code-inline">ADMIN_TELEGRAM_ID</span> یا همین فیلد، بدون پین وارد پنل ادمین مینی‌اپ شود.</div>' +
+  '</fieldset>';
+
+  html += '<fieldset class="settings-card"><legend>اتصال به Marzban / 3x-ui</legend>' +
+    settingField('panel_api_url', 'آدرس API پنل', 'url', d.panel_api_url, 'https://panel.example.com:8000', { ltr: true }) +
+    '<div class="hint">هنگام تایید سفارش، اگر این آدرس همراه با متغیرهای محیطی <span class="code-inline">MARZBAN_USERNAME</span> و <span class="code-inline">MARZBAN_PASSWORD</span> تنظیم شده باشد، بک‌اند تلاش می‌کند کاربر واقعی Marzban بسازد؛ در غیر این صورت لینک VLESS و Sub نمونه صادر می‌شود.</div>' +
+  '</fieldset>';
+
+  html += '<fieldset class="settings-card"><legend>امنیت</legend>' +
+    settingField('admin_pin', 'پین مدیر (۴ تا ۸ رقم)', 'password', d.admin_pin, '1234', { ltr: true, numeric: true, maxlength: 8, hint: 'پین پیش‌فرض دمو: 1234 — بعد از تغییر، ورود با پین جدید انجام می‌شود.' }) +
+  '</fieldset>';
+
+  html += '</div>';
+  html += '<button type="button" class="btn btn-lime btn-block btn-xl" data-action="admin-save-settings"' + (busy ? ' disabled' : '') + '>' + (busy ? 'در حال ذخیره...' : 'ذخیره تنظیمات') + '</button>';
+  html += '</div>';
+  return html;
+}
+
+/* ------------------------------------------------------------------------
+   Admin — network actions
+   ------------------------------------------------------------------------ */
+var UNAUTH_MSG = 'دسترسی غیرمجاز. لطفاً دوباره با پین مدیر وارد شوید.';
+
+function apiAdmin(path, opts){
+  opts = opts || {};
+  var headers = tgHeaders({ 'Content-Type': 'application/json' });
+  if (state.adminPin) headers['X-Admin-Pin'] = state.adminPin;
+  if (opts.headers) { Object.keys(opts.headers).forEach(function(k){ headers[k] = opts.headers[k]; }); }
+  return fetch(path, { method: opts.method || 'GET', headers: headers, body: opts.body, cache: 'no-store' }).then(function(res){
+    return res.text().then(function(txt){
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = null; }
+      if (res.status === 401) {
+        adminForceLogout((data && data.error) || UNAUTH_MSG);
+        return null;
+      }
+      if (!res.ok || !data || data.ok === false) {
+        var err = new Error((data && data.error) || 'عملیات ناموفق بود.');
+        err.status = res.status; err.data = data;
+        throw err;
+      }
+      return data;
+    });
+  }, function(){
+    throw new Error('ارتباط با سرور برقرار نشد.');
+  });
+}
+
+function adminForceLogout(message){
+  state.adminPin = '';
+  state.tgAdmin = false;
+  state.admin = null;
+  state.adminLoading = false;
+  state.adminBusy = '';
+  state.adminError = '';
+  state.settingsDraft = null;
+  state.adminMsg = null;
+  ssSet('vpn_admin_pin', null);
+  state.adminLoginError = message || '';
+  if (state.tab === 'admin') render();
+}
+
+function adminLogin(pinOverride){
+  if (state.adminBusy === 'login') return;
+  var pin = String(pinOverride !== undefined ? pinOverride : state.adminPinInput).trim();
+  if (!pin) {
+    state.adminLoginError = 'پین مدیر را وارد کن.';
+    renderAdmin();
+    return;
+  }
+  state.adminLoginError = '';
+  state.adminBusy = 'login';
+  renderAdmin();
+  api('/api/admin/login', { method: 'POST', body: JSON.stringify({ pin: pin }) }).then(function(){
+    state.adminPin = pin;
+    state.tgAdmin = false;
+    ssSet('vpn_admin_pin', pin);
+    state.adminPinInput = '';
+    state.admin = null;
+    state.adminError = '';
+    state.settingsDraft = null;
+    state.adminMsg = null;
+    state.adminBusy = '';
+    return loadAdminOverview();
+  }).then(function(){
+    if (state.admin) toast('خوش آمدید مدیر! پنل مدیریت بارگذاری شد.');
+  }).catch(function(err){
+    state.adminBusy = '';
+    state.adminLoginError = err.message || 'پین مدیر نادرست است.';
+    renderAdmin();
+  });
+}
+
+function tryTelegramAdmin(manual){
+  if (!tg.initData) {
+    if (manual) { toast('این قابلیت فقط داخل تلگرام فعال است.', 'error'); }
+    return Promise.resolve(false);
+  }
+  if (state.tgBusy) return Promise.resolve(false);
+  state.tgBusy = true;
+  if (manual) { state.adminLoginError = ''; }
+  renderAdmin();
+  return fetch('/api/admin/overview', { headers: tgHeaders(), cache: 'no-store' }).then(function(res){
+    return res.text().then(function(txt){
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = null; }
+      state.tgBusy = false;
+      if (res.ok && data && data.ok) {
+        state.tgAdmin = true;
+        state.admin = data;
+        state.adminLoading = false;
+        state.adminError = '';
+        if (!state.settingsDraft) state.settingsDraft = Object.assign({}, data.settings);
+        toast('خوش آمدید مدیر! پنل مدیریت با حساب تلگرام باز شد.');
+        if (state.tab === 'admin') renderAdmin();
+        return true;
+      }
+      if (manual) {
+        state.adminLoginError = (data && data.error) || 'این حساب تلگرام به‌عنوان مدیر ثبت نشده است. با پین وارد شو.';
+        renderAdmin();
+      } else if (state.tab === 'admin' && !state.adminPin) {
+        renderAdmin();
+      }
+      return false;
+    });
+  }, function(){
+    state.tgBusy = false;
+    if (manual) { toast('ارتباط با سرور برقرار نشد.', 'error'); renderAdmin(); }
+    return false;
+  });
+}
+
+function loadAdminOverview(options){
+  options = options || {};
+  if (!state.adminPin && !state.tgAdmin) return Promise.resolve();
+  var quiet = !!options.quiet;
+  if (!quiet) {
+    state.adminLoading = true;
+    if (!state.admin) renderAdmin();
+  }
+  var overviewHeaders = tgHeaders();
+  if (state.adminPin) overviewHeaders['X-Admin-Pin'] = state.adminPin;
+  return fetch('/api/admin/overview', { headers: overviewHeaders, cache: 'no-store' }).then(function(res){
+    return res.text().then(function(txt){
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = null; }
+      if (res.status === 401) {
+        adminForceLogout((data && data.error) || UNAUTH_MSG);
+        return;
+      }
+      if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'بارگذاری پنل مدیریت ناموفق بود.');
+      state.admin = data;
+      if (data.telegram_admin) state.tgAdmin = true;
+      if (!state.settingsDraft || options.resetSettings) state.settingsDraft = Object.assign({}, data.settings);
+      state.adminError = '';
+      state.adminLoading = false;
+      if (state.tab === 'admin') renderAdmin();
+    });
+  }, function(){
+    throw new Error('ارتباط با سرور برقرار نشد.');
+  }).catch(function(err){
+    state.adminLoading = false;
+    if (!state.admin) {
+      state.adminError = err.message || 'بارگذاری پنل مدیریت ناموفق بود.';
+      if (state.tab === 'admin') renderAdmin();
+    } else {
+      toast(err.message || 'خطا در به‌روزرسانی پنل.', 'error');
+    }
+  });
+}
+
+function adminOrderStatus(orderId, status){
+  if (state.adminBusy) return;
+  state.adminBusy = 'order-' + orderId;
+  state.adminMsg = null;
+  renderAdmin();
+  apiAdmin('/api/admin/order/' + Number(orderId) + '/status', { method: 'POST', body: JSON.stringify({ status: status }) }).then(function(resp){
+    if (!resp) return;
+    toast(resp.message || (status === 'approved' ? 'اشتراک صادر شد ✓' : 'سفارش رد شد.'));
+    state.adminBusy = '';
+    return Promise.all([loadAdminOverview({ quiet: true }), refreshLoad()]);
+  }).catch(function(err){
+    state.adminBusy = '';
+    toast(err.message || 'عملیات ناموفق بود.', 'error');
+    renderAdmin();
+  }).then(function(){
+    if (state.adminBusy) { state.adminBusy = ''; renderAdmin(); }
+  });
+}
+
+function adminUserUpdate(userId, payload){
+  if (state.adminBusy) return;
+  state.adminBusy = 'user-' + userId;
+  renderAdmin();
+  var body = Object.assign({ user_id: Number(userId) }, payload || {});
+  apiAdmin('/api/admin/user/update', { method: 'POST', body: JSON.stringify(body) }).then(function(resp){
+    if (!resp) return;
+    toast(resp.message || 'تغییرات کاربر اعمال شد.');
+    state.adminBusy = '';
+    return Promise.all([loadAdminOverview({ quiet: true }), refreshLoad()]);
+  }).catch(function(err){
+    state.adminBusy = '';
+    toast(err.message || 'عملیات ناموفق بود.', 'error');
+    renderAdmin();
+  }).then(function(){
+    if (state.adminBusy) { state.adminBusy = ''; renderAdmin(); }
+  });
+}
+
+function adminCouponSave(){
+  if (state.adminBusy === 'coupon') return;
+  var cf = state.couponForm;
+  var code = String(cf.code || '').trim().toUpperCase();
+  var percent = String(cf.percent || '').trim();
+  if (!code) { state.couponForm = { code: cf.code, percent: cf.percent, msg: 'کد تخفیف را وارد کن.', ok: false }; renderAdmin(); return; }
+  if (!percent) { state.couponForm = { code: cf.code, percent: cf.percent, msg: 'درصد تخفیف را وارد کن.', ok: false }; renderAdmin(); return; }
+  state.adminBusy = 'coupon';
+  state.couponForm = { code: cf.code, percent: cf.percent, msg: '', ok: false };
+  renderAdmin();
+  apiAdmin('/api/admin/coupon', { method: 'POST', body: JSON.stringify({ action: 'add', code: code, percent: percent }) }).then(function(resp){
+    if (!resp) return;
+    state.couponForm = { code: '', percent: '', msg: resp.message || 'کد تخفیف ذخیره شد.', ok: true };
+    toast(resp.message || 'کد تخفیف ذخیره شد.');
+    state.adminBusy = '';
+    return Promise.all([loadAdminOverview({ quiet: true }), refreshLoad()]);
+  }).catch(function(err){
+    state.adminBusy = '';
+    state.couponForm = { code: cf.code, percent: cf.percent, msg: err.message || 'ذخیره کد تخفیف ناموفق بود.', ok: false };
+    renderAdmin();
+  });
+}
+
+function adminCouponDelete(code){
+  if (state.adminBusy === 'coupon') return;
+  state.adminBusy = 'coupon';
+  state.couponForm.msg = '';
+  renderAdmin();
+  apiAdmin('/api/admin/coupon', { method: 'POST', body: JSON.stringify({ action: 'delete', code: code }) }).then(function(resp){
+    if (!resp) return;
+    toast(resp.message || 'کد تخفیف حذف شد.');
+    state.adminBusy = '';
+    return Promise.all([loadAdminOverview({ quiet: true }), refreshLoad()]);
+  }).catch(function(err){
+    state.adminBusy = '';
+    state.couponForm = { code: state.couponForm.code || '', percent: state.couponForm.percent || '', msg: err.message || 'حذف ناموفق بود.', ok: false };
+    renderAdmin();
+  });
+}
+
+function adminSaveSettings(){
+  if (state.adminBusy === 'settings') return;
+  var d = state.settingsDraft || {};
+  state.adminBusy = 'settings';
+  state.adminMsg = null;
+  renderAdmin();
+  apiAdmin('/api/admin/settings', { method: 'POST', body: JSON.stringify(d) }).then(function(resp){
+    if (!resp) return;
+    state.adminBusy = '';
+    state.adminPin = String(resp.settings.admin_pin);
+    ssSet('vpn_admin_pin', state.adminPin);
+    state.settingsDraft = Object.assign({}, resp.settings);
+    state.adminMsg = { type: 'ok', text: resp.message || 'تنظیمات ذخیره شد.' };
+    toast('تنظیمات ذخیره شد ✓');
+    return Promise.all([loadAdminOverview({ quiet: true }), refreshLoad()]);
+  }).catch(function(err){
+    state.adminBusy = '';
+    state.adminMsg = { type: 'error', text: err.message || 'ذخیره تنظیمات ناموفق بود.' };
+    renderAdmin();
+  });
+}
+
+/* ------------------------------------------------------------------------
+   Tabs & main render
+   ------------------------------------------------------------------------ */
+function setTab(tab){
+  if (['store','mine','admin'].indexOf(tab) < 0) return;
+  state.tab = tab;
+  ssSet('vpn_tab', tab);
+  render();
+  if (tab === 'admin') {
+    renderAdmin();
+    if (state.adminPin) {
+      if (!state.admin) loadAdminOverview(); else loadAdminOverview({ quiet: true });
+    } else if (state.tgAdmin) {
+      loadAdminOverview(state.admin ? { quiet: true } : {});
+    } else if (tg.available && tg.user) {
+      tryTelegramAdmin(false);
+    }
+  }
+  if (tab === 'mine' && !state.lookup.searched && !state.lookup.loading) {
+    var tq = tgLookupQuery(tg.user);
+    if (tq) {
+      state.lookupInput = tq;
+      doLookup(tq);
+    }
+  }
+}
+
+function renderDataPlaceholder(){
+  var panels = { store: $('#tab-store'), mine: $('#tab-mine'), admin: $('#tab-admin') };
+  var el = panels[state.tab];
+  if (!el) return;
+  Object.keys(panels).forEach(function(k){ if (panels[k]) panels[k].hidden = (k !== state.tab); });
+  if (state.loadError) {
+    el.dataset.rendered = '';
+    el.innerHTML = '<div style="padding-top:16px">' + errorBox(state.loadError, 'data-action="retry-load"') + '</div>';
+  } else {
+    el.dataset.rendered = '';
+    el.innerHTML = '<div style="padding-top:16px">' + loadingBox('در حال دریافت اطلاعات فروشگاه…') + '</div>';
+  }
+}
+
+function render(){
+  if (!state.data) { renderDataPlaceholder(); return; }
+  $$('.tab-btn').forEach(function(btn){
+    var active = btn.dataset.tab === state.tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    btn.tabIndex = active ? 0 : -1;
+  });
+  var panels = { store: $('#tab-store'), mine: $('#tab-mine'), admin: $('#tab-admin') };
+  Object.keys(panels).forEach(function(k){ if (panels[k]) panels[k].hidden = (k !== state.tab); });
+  sanitizeState();
+  withFocus(function(){
+    if (state.tab === 'store') renderStore();
+    else if (state.tab === 'mine') renderMine();
+    else renderAdmin();
+  });
+}
+
+function fetchInitialData(){
+  state.loadingData = true;
+  state.loadError = '';
+  renderDataPlaceholder();
+  return fetch('/api/load', { headers: tgHeaders(), cache: 'no-store' }).then(function(res){
+    if (!res.ok) throw new Error('bad status');
+    return res.json();
+  }).then(function(d){
+    state.loadingData = false;
+    if (!d || !d.plans) throw new Error('bad payload');
+    state.data = d;
+    render();
+    if (state.tab === 'admin' && state.adminPin && !state.admin) loadAdminOverview();
+    if (state.tab === 'mine' && !state.lookup.searched && tg.user) { state.lookupInput = tgLookupQuery(tg.user); doLookup(state.lookupInput); }
+  }).catch(function(){
+    state.loadingData = false;
+    state.loadError = 'ارتباط با سرور برقرار نشد. اتصال را بررسی کن و دوباره تلاش کن.';
+    renderDataPlaceholder();
+  });
+}
+
+/* ------------------------------------------------------------------------
+   Event handlers
+   ------------------------------------------------------------------------ */
+document.addEventListener('click', function(e){
+  var el = e.target.closest ? e.target.closest('[data-action]') : null;
+  if (!el) return;
+  var action = el.dataset.action;
+  if (action === 'modal-backdrop') {
+    if (e.target === el) closeModal();
+    return;
+  }
+  if (el.disabled) return;
+  tgHaptic('light');
+
+  switch (action) {
+    case 'open-bot': {
+      var payOpenUrl = el.dataset.url || '';
+      if (payOpenUrl && TG_WEBAPP && tg.available) {
+        // Inside Telegram: open the bot chat in-app. In a normal browser the
+        // anchor's target="_blank" handles the t.me link itself.
+        if (typeof TG_WEBAPP.openTelegramLink === 'function') {
+          e.preventDefault();
+          try { TG_WEBAPP.openTelegramLink(payOpenUrl); }
+          catch(errOpen){ try { window.open(payOpenUrl, '_blank', 'noopener'); } catch(errOpen3){} }
+        } else if (typeof TG_WEBAPP.openLink === 'function') {
+          e.preventDefault();
+          try { TG_WEBAPP.openLink(payOpenUrl); } catch(errOpen2) {}
+        }
+      }
+      break;
+    }
+    case 'admin-tg-login': tryTelegramAdmin(true); break;
+    case 'set-tab': setTab(el.dataset.tab); break;
+    case 'goto-builder': scrollToEl('#builder'); break;
+    case 'goto-presets': scrollToEl('#presets'); break;
+    case 'select-plan': selectPlan(Number(el.dataset.plan)); break;
+    case 'edit-custom':
+      state.selection = { mode: 'custom', planId: null };
+      renderStore();
+      scrollToEl('#builder');
+      break;
+    case 'chip-days': setBuilderValue('days', Number(el.dataset.value)); break;
+    case 'step-days': setBuilderValue('days', clamp(Number(state.builder.days) + Number(el.dataset.delta), 7, 365)); break;
+    case 'chip-gb': setBuilderValue('gb', Number(el.dataset.value)); break;
+    case 'step-gb': setBuilderValue('gb', clamp(Number(state.builder.gb) + Number(el.dataset.delta), 10, 500)); break;
+    case 'set-devices':
+      if (state.builder.devices === Number(el.dataset.value) && state.selection.mode === 'custom') break;
+      setBuilderValue('devices', Number(el.dataset.value));
+      break;
+    case 'set-location':
+      if (state.builder.location === el.dataset.value && state.selection.mode === 'custom') break;
+      setBuilderValue('location', el.dataset.value);
+      break;
+    case 'set-protocol':
+      if (state.builder.protocol === el.dataset.value && state.selection.mode === 'custom') break;
+      setBuilderValue('protocol', el.dataset.value);
+      break;
+    case 'apply-coupon': applyCoupon(); break;
+    case 'coupon-sample': state.couponInput = el.dataset.code || ''; applyCoupon(); break;
+    case 'remove-coupon': removeCoupon(); break;
+    case 'select-payment':
+      state.checkout.payment = el.dataset.value === 'telegram' ? 'telegram' : 'card';
+      renderCheckout();
+      break;
+    case 'submit-order': submitOrder(); break;
+    case 'new-order':
+      state.lastOrder = null; state.lastPayment = null; state.orderError = '';
+      renderCheckout();
+      var ci = $('#contact-input'); if (ci) { try { ci.focus(); } catch(er){} }
+      break;
+    case 'go-lookup':
+      state.lookupInput = el.dataset.query || '';
+      state.tab = 'mine'; ssSet('vpn_tab', 'mine');
+      render();
+      doLookup(state.lookupInput, { clearRenew: true });
+      break;
+    case 'copy': copyText(el.dataset.copy || '', el); break;
+    case 'lookup-submit': doLookup(undefined, { clearRenew: true }); break;
+    case 'lookup-fill':
+      state.lookupInput = el.dataset.q || '';
+      var li = $('#lookup-input'); if (li) li.value = state.lookupInput;
+      doLookup(state.lookupInput, { clearRenew: true });
+      break;
+    case 'lookup-last':
+      var lastCode = lsGet('vpn_last_tracking');
+      if (lastCode) {
+        state.lookupInput = lastCode;
+        var li2 = $('#lookup-input'); if (li2) li2.value = lastCode;
+        doLookup(lastCode, { clearRenew: true });
+      }
+      break;
+    case 'renew': renewOrder(Number(el.dataset.id)); break;
+    case 'admin-login': adminLogin(); break;
+    case 'admin-fill-demo': state.adminPinInput = '1234'; adminLogin('1234'); break;
+    case 'admin-logout':
+      adminForceLogout('از پنل مدیریت خارج شدی.');
+      toast('از پنل مدیریت خارج شدی.');
+      break;
+    case 'admin-retry': loadAdminOverview(); break;
+    case 'admin-subtab':
+      state.adminTab = el.dataset.subtab;
+      ssSet('vpn_admin_tab', state.adminTab);
+      state.adminMsg = null;
+      renderAdmin();
+      break;
+    case 'admin-order-filter':
+      state.orderFilter = el.dataset.filter || 'all';
+      renderAdmin();
+      break;
+    case 'admin-approve': adminOrderStatus(Number(el.dataset.id), 'approved'); break;
+    case 'admin-reject': adminOrderStatus(Number(el.dataset.id), 'rejected'); break;
+    case 'admin-user-extend': adminUserUpdate(Number(el.dataset.id), { extend_days: 30 }); break;
+    case 'admin-user-addgb': adminUserUpdate(Number(el.dataset.id), { add_gb: 20 }); break;
+    case 'admin-user-toggle': adminUserUpdate(Number(el.dataset.id), { status: el.dataset.status }); break;
+    case 'admin-user-delete': (function(){
+      var uid = Number(el.dataset.id);
+      var users = (state.admin && state.admin.users) || [];
+      var u = null;
+      for (var i = 0; i < users.length; i++) { if (Number(users[i].id) === uid) { u = users[i]; break; } }
+      openModal({
+        title: 'حذف کاربر',
+        text: 'کاربر «' + (u ? u.contact : uid) + '» و همه سفارش‌هایش برای همیشه حذف می‌شوند. مطمئنی؟',
+        confirmLabel: 'حذف کاربر',
+        danger: true,
+        onConfirm: function(){ adminUserUpdate(uid, { delete: true }); }
+      });
+    })(); break;
+    case 'admin-coupon-save': adminCouponSave(); break;
+    case 'admin-coupon-delete': (function(){
+      var code = el.dataset.code || '';
+      openModal({
+        title: 'حذف کد تخفیف',
+        text: 'کد تخفیف «' + code + '» حذف شود؟ سفارش‌های قبلی تغییری نمی‌کنند.',
+        confirmLabel: 'حذف کد',
+        danger: true,
+        onConfirm: function(){ adminCouponDelete(code); }
+      });
+    })(); break;
+    case 'admin-save-settings': adminSaveSettings(); break;
+    case 'toggle-token':
+      state.showToken = !state.showToken;
+      var tinp = document.getElementById('setting-bot_token');
+      if (tinp) tinp.type = state.showToken ? 'text' : 'password';
+      el.textContent = state.showToken ? 'پنهان' : 'نمایش';
+      break;
+    case 'modal-cancel': closeModal(); break;
+    case 'modal-confirm':
+      var m = state.modal;
+      closeModal();
+      if (m && typeof m.onConfirm === 'function') m.onConfirm();
+      break;
+    case 'retry-load': fetchInitialData(); break;
+    default: break;
+  }
+});
+
+document.addEventListener('input', function(e){
+  var t = e.target;
+  if (!t) return;
+  var id = t.id || '';
+  if (id === 'days-range') { onBuilderSlider('days', t.value); return; }
+  if (id === 'gb-range') { onBuilderSlider('gb', t.value); return; }
+  if (id === 'contact-input') { state.checkout.contact = t.value; return; }
+  if (id === 'coupon-input') { state.couponInput = t.value; return; }
+  if (id === 'lookup-input') { state.lookupInput = t.value; ssSet('vpn_lookup_input', t.value); return; }
+  if (id === 'admin-pin-input') { state.adminPinInput = t.value; return; }
+  if (id === 'coupon-code-input') { state.couponForm.code = t.value; return; }
+  if (id === 'coupon-percent-input') { state.couponForm.percent = t.value; return; }
+  if (t.dataset && t.dataset.setting) {
+    if (!state.settingsDraft) state.settingsDraft = {};
+    state.settingsDraft[t.dataset.setting] = t.value;
+    if (['price_per_day','price_per_gb','device_fee'].indexOf(t.dataset.setting) >= 0) {
+      var pv = document.getElementById('settings-price-preview');
+      if (pv) pv.innerHTML = pricePreviewHtml(state.settingsDraft);
+    }
+    return;
+  }
+});
+
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape' && state.modal) { closeModal(); return; }
+  if (e.key === 'Enter') {
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'lookup-input') { e.preventDefault(); doLookup(undefined, { clearRenew: true }); }
+    else if (t.id === 'contact-input') { e.preventDefault(); submitOrder(); }
+    else if (t.id === 'coupon-input') { e.preventDefault(); applyCoupon(); }
+    else if (t.id === 'admin-pin-input') { e.preventDefault(); adminLogin(); }
+    else if (t.id === 'coupon-code-input' || t.id === 'coupon-percent-input') { e.preventDefault(); adminCouponSave(); }
+    return;
+  }
+  // Arrow-key navigation between tabs when a tab button is focused
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('tab-btn')) {
+    var order = ['store', 'mine', 'admin'];
+    var idx = order.indexOf(state.tab);
+    var next = e.key === 'ArrowLeft' ? (idx + 1) % order.length : (idx - 1 + order.length) % order.length;
+    setTab(order[next]);
+    var btn = document.getElementById('tabbtn-' + order[next]);
+    if (btn) { try { btn.focus(); } catch(er){} }
+  }
+});
+
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState !== 'visible') return;
+  if (!state.data) return;
+  refreshLoad();
+  if (state.adminPin && state.admin) loadAdminOverview({ quiet: true });
+});
+
+/* ------------------------------------------------------------------------
+   Boot
+   ------------------------------------------------------------------------ */
+function boot(){
+  initTelegram();
+  renderTelegramChrome();
+  if (['store','mine','admin'].indexOf(state.tab) < 0) state.tab = 'store';
+  if (ADMIN_TABS.indexOf(state.adminTab) < 0) state.adminTab = 'orders';
+  renderToast();
+  if (window.initialData && window.initialData.plans) {
+    state.data = window.initialData;
+    render();
+    if (state.tab === 'admin' && state.adminPin) loadAdminOverview();
+  } else {
+    fetchInitialData();
+  }
+}
+
+boot();
+
+})();
+</script>
+</body>
+</html>
