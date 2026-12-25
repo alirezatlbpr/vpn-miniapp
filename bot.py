@@ -72,7 +72,7 @@ MARZBAN_PASSWORD = os.environ.get("MARZBAN_PASSWORD", "").strip()
 # HTTPS URL of the Telegram Mini App (e.g. https://vpn-brutal.example.com).
 # When set, the bot shows a WebApp button in /start and /menu and sets the
 # Telegram chat menu button to open the Mini App.
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "").strip().rstrip("/")
+WEBAPP_URL = re.sub(r"\s+", "", os.environ.get("WEBAPP_URL", "")).rstrip("/")
 MINI_APP_BUTTON_TEXT = "🚀 باز کردن مینی‌اپ فروشگاه"
 
 logging.basicConfig(format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO)
